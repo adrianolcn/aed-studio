@@ -39,5 +39,5 @@ Esse mesmo comando roda no GitHub Actions em Linux.
 
 - API não responde: verifique `/api/health` e logs do container `aed-studio-backend`.
 - Login falha: confirme `JWT_SECRET`, banco e CORS.
-- Front abre, mas dados não carregam: confira a base da API em `frontend/api.js` ou use `?apiBase=http://host:8080`.
+- Front abre, mas dados não carregam: confira a base da API em `frontend/api.js` ou use `?apiBase=http://host:8080`. Pela URL só são aceitos o host da própria página, `localhost` e IPs de rede local; para outro domínio, configure `<meta name="aed-api-base">` ou `window.AED_API_BASE`.
 - Judge falha: confira `CODE_SANDBOX_MODE`, timeout e imagem Docker.

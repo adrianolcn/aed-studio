@@ -68,6 +68,8 @@ Variáveis:
 - assinatura esperada controlada por desafio;
 - bloqueio preventivo de APIs perigosas;
 - timeout de execução;
+- processo local iniciado sem as variáveis de ambiente do servidor (`JWT_SECRET`, `DATABASE_PASSWORD` etc.);
+- rejeição de escapes Unicode (`\uXXXX`), que esconderiam APIs proibidas da validação;
 - persistência de submissão sem expor stacktrace sensível ao aluno;
 - suporte a Docker como caminho recomendado para uso público;
 - container sem rede quando executado em modo Docker.
@@ -75,7 +77,7 @@ Variáveis:
 ## Riscos Conhecidos
 
 - validação por substring não substitui sandbox forte;
-- modo `local` deve ser usado somente em desenvolvimento;
+- modo `local` deve ser usado somente em desenvolvimento: o código do aluno roda com o usuário do servidor;
 - desafios multi-linguagem exigirão isolamento por linguagem;
 - logs devem evitar código sensível em produção.
 
