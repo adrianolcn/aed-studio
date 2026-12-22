@@ -23,7 +23,7 @@ http://localhost:8080/swagger-ui/index.html
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
 | `POST` | `/api/auth/register` | Não | Cadastra usuário e retorna tokens |
-| `POST` | `/api/auth/login` | Não | Autentica usuário |
+| `POST` | `/api/auth/login` | Não | Autentica usuário; `429` com `Retry-After` após muitas tentativas sem sucesso |
 | `POST` | `/api/auth/refresh` | Não | Renova access token |
 | `POST` | `/api/auth/logout` | Sim | Revoga refresh token |
 | `GET` | `/api/auth/me` | Sim | Retorna usuário autenticado |

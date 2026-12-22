@@ -27,6 +27,17 @@ No PowerShell:
 [Convert]::ToBase64String((1..64 | ForEach-Object { [byte](Get-Random -Max 256) }))
 ```
 
+Sem chave própria, a aplicação só sobe nos perfis `dev`, `test` e `e2e`, com uma chave aleatória que muda a cada execução. Os valores de exemplo que já estiveram neste repositório são recusados.
+
+## Tentativas de Login
+
+`POST /api/auth/login` aceita, a cada 15 minutos, 5 tentativas sem sucesso por conta a partir do mesmo endereço e 100 por endereço. Acima disso responde `429` com `Retry-After`. Ajuste com `LOGIN_MAX_ATTEMPTS_PER_ACCOUNT`, `LOGIN_MAX_ATTEMPTS_PER_ADDRESS` e `LOGIN_WINDOW_MINUTES`.
+
+Limites conhecidos:
+
+- a contagem fica na memória de cada instância: reiniciar zera e, com N instâncias, o limite efetivo é até N vezes maior;
+- o endereço é o da conexão, e `X-Forwarded-For` é ignorado. Atrás de um proxy reverso ou da rede do Docker, os alunos podem aparecer com o mesmo endereço, e as tentativas de um contam para os outros: aumente o limite por endereço e aplique o limite por cliente no próprio proxy.
+
 ## Sandbox de Código
 
 O modo `local` é adequado para desenvolvimento e testes controlados. A aplicação recusa esse modo fora dos perfis `dev`, `test` e `e2e`.

@@ -12,6 +12,7 @@ import com.aedstudio.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -39,6 +40,7 @@ public class AuthService {
     private final PasswordEncoder         passwordEncoder;
     private final JwtService              jwtService;
     private final AuthenticationManager   authenticationManager;
+    private final LoginAttemptLimiter     loginAttemptLimiter;
 
     @org.springframework.beans.factory.annotation.Value("${jwt.refresh-expiration-ms}")
     private long refreshTokenExpirationMs;
@@ -72,8 +74,8 @@ public class AuthService {
     // ── Login JWT (API) ─────────────────────────────────────────────
 
     @Transactional
-    public AuthResponse loginJwt(LoginRequest req) {
-        User user = authenticate(req.getEmail(), req.getPassword());
+    public AuthResponse loginJwt(LoginRequest req, String address) {
+        User user = authenticate(req.getEmail(), req.getPassword(), address);
         user.updateStreak();
         userRepository.save(user);
         return buildAuthResponse(user);
@@ -111,13 +113,18 @@ public class AuthService {
 
     // ── Helpers privados ────────────────────────────────────────────
 
-    private User authenticate(String email, String password) {
+    private User authenticate(String email, String password, String address) {
+        loginAttemptLimiter.acquire(address, email);
         try {
             Authentication auth = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(email, password));
+            loginAttemptLimiter.succeeded(address, email);
             return (User) auth.getPrincipal();
         } catch (BadCredentialsException e) {
             throw new AuthException("E-mail ou senha inválidos");
+        } catch (AuthenticationServiceException e) {
+            loginAttemptLimiter.release(address, email);
+            throw e;
         }
     }
 

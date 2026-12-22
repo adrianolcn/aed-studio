@@ -4,6 +4,7 @@ import com.aedstudio.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -82,10 +83,31 @@ public class GlobalExceptionHandler {
 
     // ── 409 Conflict ────────────────────────────────────────────────
 
-    @ExceptionHandler({DuplicateResourceException.class, DataIntegrityViolationException.class})
+    @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ErrorResponse> handleConflict(
-            RuntimeException ex, HttpServletRequest request) {
+            DuplicateResourceException ex, HttpServletRequest request) {
         return error(HttpStatus.CONFLICT, "Conflito", ex.getMessage(), request);
+    }
+
+    /** A mensagem do banco traz SQL e nomes de tabelas: fica só no log. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleIntegrityViolation(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Violação de integridade em {}: {}", request.getRequestURI(), ex.getMessage());
+        return error(HttpStatus.CONFLICT, "Conflito",
+                "Não foi possível salvar: os dados conflitam com um registro existente.", request);
+    }
+
+    // ── 429 Too Many Requests ───────────────────────────────────────
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyLoginAttempts(
+            TooManyLoginAttemptsException ex, HttpServletRequest request) {
+        ResponseEntity<ErrorResponse> response =
+                error(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas", ex.getMessage(), request);
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(response.getBody());
     }
 
     // ── 422 Unprocessable Entity ────────────────────────────────────

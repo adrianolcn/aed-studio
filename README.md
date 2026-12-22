@@ -201,10 +201,12 @@ DATABASE_URL=jdbc:postgresql://localhost:5432/aedstudio
 DATABASE_USER=aedstudio
 DATABASE_PASSWORD=troque_esta_senha          # mesma do passo 2
 
-JWT_SECRET=gere_uma_chave_com_64_bytes_em_base64  # veja nota abaixo
+JWT_SECRET=
 JWT_EXPIRATION_MS=3600000                         # 1 hora
 JWT_REFRESH_MS=604800000                         # 7 dias
 ```
+
+Com `JWT_SECRET` vazio, os perfis `dev`, `test` e `e2e` usam uma chave aleatória que muda a cada execução. Nos demais, a aplicação não sobe sem uma chave própria.
 
 **Como gerar um JWT_SECRET seguro:**
 
@@ -553,7 +555,8 @@ Isso reduz bastante o risco de execução de código de aluno em ambiente compar
 | **BCrypt custo 12** | ~300ms por hash — equilibra segurança e performance |
 | **Refresh token rotation** | Cada renovação invalida o token anterior, impedindo roubo silencioso |
 | **XP idempotente** | `UNIQUE(user_id, event_key)` no banco impede double-award mesmo com retry |
-| **JWT_SECRET obrigatório em produção** | O perfil `prod` falha ao iniciar sem segredo explícito |
+| **JWT_SECRET obrigatório fora de desenvolvimento** | Sem chave própria, a aplicação só sobe em `dev`, `test` e `e2e`, com chave aleatória |
+| **Limite de tentativas de login** | 5 por conta e 100 por endereço a cada 15 minutos, em memória e por instância |
 | **Access token de curta duração** | Padrão de 1 hora, configurável por `JWT_EXPIRATION_MS` |
 | **JWT sem dados sensíveis** | Payload contém apenas email e role — nunca senha ou PII |
 | **CORS restrito** | Apenas origens explícitas em `cors.allowed-origins` são aceitas |

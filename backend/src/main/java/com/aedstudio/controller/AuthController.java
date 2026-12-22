@@ -7,6 +7,7 @@ import com.aedstudio.dto.RegisterRequest;
 import com.aedstudio.dto.UserSummaryDto;
 import com.aedstudio.model.User;
 import com.aedstudio.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,8 +32,11 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginJwt(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.loginJwt(request));
+    public ResponseEntity<AuthResponse> loginJwt(
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest http) {
+        // Endereço da conexão, e não X-Forwarded-For: o cliente poderia trocar o cabeçalho a cada tentativa.
+        return ResponseEntity.ok(authService.loginJwt(request, http.getRemoteAddr()));
     }
 
     @PostMapping("/refresh")
