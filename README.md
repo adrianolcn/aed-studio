@@ -550,7 +550,7 @@ Isso reduz bastante o risco de execução de código de aluno em ambiente compar
 
 | Decisão | Justificativa |
 |---|---|
-| **BCrypt custo 12** | ~300ms por hash — equilibra segurança e performance |
+| **BCrypt custo 10** | Custo padrão do Spring Security, equilibra segurança e performance |
 | **Refresh token rotation** | Cada renovação invalida o token anterior, impedindo roubo silencioso |
 | **XP idempotente** | `UNIQUE(user_id, event_key)` no banco impede double-award mesmo com retry |
 | **JWT_SECRET obrigatório em produção** | O perfil `prod` falha ao iniciar sem segredo explícito |

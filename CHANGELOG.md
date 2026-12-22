@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.3.0 - Correção no Servidor e Judge Mais Seguro
+
+### Adicionado
+
+- Resultado do judge por cenário, com casos aprovados e reprovados (#4).
+- Evolução por semana no dashboard e `GET /api/analytics/weekly` (#10).
+- Limite de tentativas de login por conta e por endereço, em memória e por instância.
+- Parâmetro `?apiBase=` para apontar o front-end a outra API (#3).
+- `docker-compose.judge-local.yml` para usar o judge local em desenvolvimento (#8).
+
+### Alterado
+
+- O servidor define o XP das atividades de leitura (#7) e corrige os quizzes. `POST /api/progress/xp` agora exige `answer`.
+- As alternativas dos exercícios são embaralhadas. Tentativas e conclusões já gravadas continuam válidas.
+- O código inicial dos desafios é um esqueleto, não mais a solução.
+- O treino `ContaBancaria` do tópico TAD, conferido só na tela, deixa de valer XP. O XP já recebido permanece.
+- O judge local só roda em `dev`, `test` e `e2e`. Nos demais perfis é preciso usar `docker` ou `disabled`; sem avaliador, a API responde `503` e a tela avisa (#8).
+- O Docker Compose sobe com o judge desativado (#8).
+- `JWT_SECRET` próprio passa a ser obrigatório fora de `dev`, `test` e `e2e`. Nesses perfis, sem chave definida, é usada uma aleatória por execução.
+- O E2E roda sem esperar a matriz do CI (#5, #6).
+- Versão alinhada entre back-end, front-end e changelog.
+
+### Corrigido
+
+- O judge local não herda as variáveis de ambiente do servidor (#1).
+- O container do judge é encerrado quando o tempo limite estoura (#2).
+- JSON inválido e parâmetro ausente respondem `400`, e os tópicos fortes vêm na ordem certa (#9).
+- Conflito de integridade responde `409` sem a mensagem interna do banco.
+- O editor de código da tela Exercícios usa o mesmo estilo do editor dos tópicos.
+
+### Ao atualizar
+
+- Defina `JWT_SECRET` com uma chave própria, gerada com `openssl rand -base64 64`. Trocar a chave encerra as sessões abertas.
+- Em produção, escolha `CODE_SANDBOX_MODE=docker` ou `disabled`.
+- Atrás de um proxy reverso, ajuste `LOGIN_MAX_ATTEMPTS_PER_ADDRESS` (veja `SECURITY.md`).
+
 ## 2.2.0 - Maturidade de Repositório e Operação
 
 ### Adicionado

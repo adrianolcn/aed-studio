@@ -2,6 +2,15 @@
 
 Esta atualização consolida o AED Studio como uma plataforma educacional integrada para Algoritmos e Estruturas de Dados.
 
+## Novidades da 2.3.0
+
+- Quizzes e XP de leitura corrigidos pelo servidor, alternativas embaralhadas e desafios de código com esqueleto inicial.
+- Judge com resultado por cenário e execução só em sandbox Docker fora de desenvolvimento.
+- Evolução por semana no dashboard.
+- Chave JWT própria obrigatória fora de desenvolvimento e limite de tentativas de login.
+
+A lista completa e os passos de atualização estão no [CHANGELOG](CHANGELOG.md).
+
 ## Principais entregas
 
 - Integração completa front-end/back-end com JWT, refresh token, health check público e base de API configurável.
@@ -12,7 +21,7 @@ Esta atualização consolida o AED Studio como uma plataforma educacional integr
 - Missões guiadas/desafio de simulador com foco didático, critério formal e validação no back-end.
 - Sistema de recomendação com score de risco, revisão por desempenho, revisão espaçada, evidência e atividade sugerida.
 - Analytics educacional com acurácia, tentativas, risco, tendência, abandono, melhora/regressão, trilhas e histórico diário de XP.
-- Code judge Java com desafios específicos por tópico, dicas, pseudoesqueleto, cenários nomeados, múltiplas assinaturas controladas, modo local para desenvolvimento e modo Docker recomendado para produção.
+- Code judge Java com desafios específicos por tópico, dicas, pseudoesqueleto, cenários nomeados, múltiplas assinaturas controladas, modo local para desenvolvimento e modo Docker obrigatório para executar código nos demais ambientes.
 - Persistência de submissões de código com status, tempo de execução, total/aprovação de testes, histórico por desafio e melhor/última submissão.
 - Analytics e recomendações agora consideram desempenho em exercícios de código.
 - Playwright E2E real cobrindo cadastro/login, dashboard, tópico, simulador, judge de código, histórico, progresso e analytics.
@@ -25,7 +34,7 @@ Para produção ou qualquer uso público, configure:
 
 ```dotenv
 CODE_SANDBOX_MODE=docker
-CODE_SANDBOX_TIMEOUT_SECONDS=2
+CODE_SANDBOX_TIMEOUT_SECONDS=5
 CODE_SANDBOX_DOCKER_IMAGE=eclipse-temurin:17-jdk
 CODE_SANDBOX_DOCKER_CPUS=0.5
 CODE_SANDBOX_DOCKER_MEMORY=128m
@@ -57,7 +66,7 @@ Endpoints principais:
 
 ## Testes validados
 
-- Back-end: `./mvnw.cmd test`
+- Back-end: `mvn test`
 - Front-end contratual: `npm run test:frontend:contracts`
 - Front-end completo local: `npm run test:frontend`
 - E2E real: `npm run test:e2e`
