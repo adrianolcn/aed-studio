@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
  *   "visit_arrays"        → 5 XP por visitar tópico
  *   "quiz_tad-q1"         → 10 XP por quiz correto
  *   "code_tad"            → 50 XP por desafio de código
+ *
+ * Chaves e valores são definidos no servidor (TopicCatalog e ProgressService).
  */
 @Entity
 @Table(name = "xp_events",

@@ -18,11 +18,32 @@ test('tela principal carrega o cliente central e exige autenticação', () => {
 test('progresso, visitas e XP da tela principal usam a API', () => {
   assert.match(appHtml, /AedApi\.getProgress\(\)/);
   assert.match(appHtml, /AedApi\.recordVisit\(pageId\)/);
-  assert.match(appHtml, /AedApi\.awardXp\(topicId, label, amount\)/);
+  assert.match(appHtml, /AedApi\.awardXp\(topicId, label\)/);
   assert.match(appHtml, /serverProgress\.topicStates/);
   assert.match(appHtml, /state === 'LOCKED'/);
   assert.doesNotMatch(appHtml, /localStorage\.setItem\('aed_streak'/);
   assert.doesNotMatch(appHtml, /quiz_auto_'\+Date\.now/);
+});
+
+test('toda atividade de leitura da tela está no catálogo de XP do servidor', () => {
+  const catalog = fs.readFileSync(
+    path.join(root, '..', 'backend', 'src', 'main', 'java', 'com', 'aedstudio', 'service', 'TopicCatalog.java'), 'utf8');
+  const server = [
+    ...[...catalog.matchAll(/quiz\("([\w-]+)", (\d+)\)/g)].map(m => `quiz_${m[1]}_q${m[2]}`),
+    ...[...catalog.matchAll(/new ReadingActivity\("([\w-]+)", "/g)].map(m => m[1]),
+  ];
+
+  const screen = [...appHtml.matchAll(/awardXP\('([\w-]+)','[\w-]+'\)/g)].map(m => m[1]);
+  appHtml.split(/<div class="page(?: active)?" id="page-/).slice(1).forEach(page => {
+    const topicId = page.slice(0, page.indexOf('"'));
+    page.split('class="qc"').slice(1).forEach((quiz, index) => {
+      const named = /quizXP\(this,true,'([\w-]+)'/.exec(quiz);
+      screen.push(named ? `quiz_${named[1]}` : `quiz_${topicId}_q${index + 1}`);
+    });
+  });
+
+  assert.ok(screen.length > 20);
+  assert.deepEqual(screen.sort(), server.sort());
 });
 
 test('dashboard educacional e exercícios são renderizados a partir da API', () => {

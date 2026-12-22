@@ -2148,7 +2148,7 @@ player.<span class="fn">next</span>();
       <div class="qq">Qual é a principal vantagem de utilizar um Tipo Abstrato de Dado (TAD) no desenvolvimento de software?</div>
       <div class="qopts">
         <div class="qo" onclick="quizXP(this,false,'tad-q1','Não exatamente. Performance é uma preocupação da implementação, não do TAD. Lembre-se da caixa preta: o objetivo do TAD é organização e isolamento, não velocidade bruta.')">A) Tornar o código mais rápido na execução do processador.</div>
-        <div class="qo" onclick="quizXP(this,true,'tad-q1',null,10)">B) Esconder os detalhes de implementação, permitindo alterar o código interno sem quebrar o sistema de quem o utiliza.</div>
+        <div class="qo" onclick="quizXP(this,true,'tad-q1',null)">B) Esconder os detalhes de implementação, permitindo alterar o código interno sem quebrar o sistema de quem o utiliza.</div>
         <div class="qo" onclick="quizXP(this,false,'tad-q1','Incorreto. O TAD não elimina a necessidade de algoritmos de ordenação — ele é um conceito de encapsulamento. A ordenação de dados dentro da estrutura ainda é necessária quando aplicável.')">C) Eliminar a necessidade de usar algoritmos de ordenação.</div>
         <div class="qo" onclick="quizXP(this,false,'tad-q1','Não é isso. O TAD não gerencia memória automaticamente. O uso de memória depende da implementação concreta escolhida — um detalhe interno que o TAD deliberadamente esconde.')">D) Consumir menos memória RAM automaticamente.</div>
       </div>
@@ -4066,22 +4066,23 @@ let educationSignalTimer = null;
 let xpTotal = 0;
 const xpEarned = new Set();
 
-async function awardXP(amount, label, topicId = getActivePageId()) {
-  if (!topicId || topicId === 'home') return false;
-  if (xpEarned.has(label)) return false;
+/* O servidor decide quanto cada atividade vale; devolve o XP ganho agora (0 se já concedido). */
+async function awardXP(label, topicId = getActivePageId()) {
+  if (!topicId || topicId === 'home') return 0;
+  if (xpEarned.has(label)) return 0;
 
-  const result = await AedApi.awardXp(topicId, label, amount);
+  const result = await AedApi.awardXp(topicId, label);
   if (!result) {
     showSyncToast('Não foi possível salvar o XP agora. Verifique sua conexão.');
-    return false;
+    return 0;
   }
 
   if (result.progress) applyProgress(result.progress);
   if (result.awarded > 0) {
     showXPToast('+' + result.awarded + ' XP');
-    return true;
+    return result.awarded;
   }
-  return false;
+  return 0;
 }
 
 function showXPToast(msg) {
@@ -5472,19 +5473,18 @@ async function quiz(el,correct){
   const opts=el.parentElement.querySelectorAll('.qo');
   opts.forEach(o=>{o.style.pointerEvents='none';o.classList.remove('correct','wrong');});
   el.classList.add(correct?'correct':'wrong');
-  if(correct) await awardXP(5,getQuizEventKey(el));
+  if(correct) await awardXP(getQuizEventKey(el));
 }
 
-async function quizXP(el,correct,qid,feedback,xp){
+async function quizXP(el,correct,qid,feedback){
   const opts=el.parentElement.querySelectorAll('.qo');
   opts.forEach(o=>{o.style.pointerEvents='none';o.classList.remove('correct','wrong');});
   el.classList.add(correct?'correct':'wrong');
   const fb=document.getElementById(qid+'-feedback');
   const xpEl=document.getElementById(qid+'-xp');
   if(correct){
-    const amount=xp||10;
-    const earned=await awardXP(amount,'quiz_'+qid);
-    if(xpEl)xpEl.textContent=earned?'+'+amount+' XP ✓':'já ganho';
+    const earned=await awardXP('quiz_'+qid);
+    if(xpEl)xpEl.textContent=earned?'+'+earned+' XP ✓':'já ganho';
     if(fb){fb.style.display='block';fb.style.background='#1a2e1a';fb.style.border='1px solid #2d4a2d';fb.style.color='var(--green)';fb.innerHTML='✓ Correto! '+el.textContent;}
     updateIconStates();
   } else {
@@ -5576,15 +5576,15 @@ async function runTADChallenge(){
 
   renderTestResults(results,allPass);
   if(allPass){
-    const earned=await awardXP(50,'code_tad','tad');
+    const earned=await awardXP('code_tad','tad');
     if(earned){
-      document.getElementById('tad-code-xp').textContent='🚀 +50 XP!';
+      document.getElementById('tad-code-xp').textContent='🚀 +'+earned+' XP!';
       updateIconStates();
       setTimeout(()=>{
         const el=document.getElementById('tad-test-results');
         const banner=document.createElement('div');
         banner.style.cssText='margin-top:14px;padding:14px 18px;background:#0f2a0f;border:1px solid #2d4a2d;border-radius:var(--r-md);font-size:13px;color:var(--green);text-align:center;font-weight:500';
-        banner.innerHTML='🎉 Todos os testes passaram! +50 XP adicionado à sua conta.';
+        banner.innerHTML='🎉 Todos os testes passaram! +'+earned+' XP adicionado à sua conta.';
         el.appendChild(banner);
       },200);
     }

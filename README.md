@@ -330,7 +330,7 @@ O Playwright sobe automaticamente o back-end com perfil `e2e` usando H2 em memó
 |---|---|---|---|
 | `GET` | `/` | ✓ | Estado completo de progresso |
 | `POST` | `/visit` | ✓ | Registra visita a tópico |
-| `POST` | `/xp` | ✓ | Concede XP (idempotente) |
+| `POST` | `/xp` | ✓ | Registra atividade de leitura concluída; o servidor define o XP e concede uma única vez |
 
 ### Catálogo — `/api/catalog`
 
@@ -423,7 +423,7 @@ Content-Type: application/json
 }
 ```
 
-**Conceder XP:**
+**Registrar atividade de leitura (XP definido pelo servidor):**
 ```http
 POST /api/progress/xp
 Authorization: Bearer eyJhbGci...
@@ -431,10 +431,11 @@ Content-Type: application/json
 
 {
   "topicId": "arrays",
-  "reason": "quiz_arrays-q1",
-  "amount": 10
+  "reason": "quiz_arrays_q1"
 }
 ```
+
+`reason` precisa ser uma atividade do catálogo do servidor para o tópico; o valor concedido volta em `awarded`.
 
 ---
 
@@ -471,7 +472,7 @@ const user = await AedApi.requireAuth();
 AedApi.recordVisit('arrays');
 
 // Ao acertar um quiz:
-AedApi.awardXp('arrays', 'quiz_arrays-q1', 10);
+AedApi.awardXp('arrays', 'quiz_arrays_q1');
 
 // Sincronizar progresso ao carregar:
 const progress = await AedApi.getProgress();

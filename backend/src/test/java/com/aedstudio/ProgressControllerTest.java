@@ -6,6 +6,8 @@ import com.aedstudio.dto.XpAwardRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -68,16 +70,16 @@ class ProgressControllerTest {
     @DisplayName("POST /xp concede XP uma vez sem concluir tópico fora do fluxo de exercício")
     void awardXp_idempotent() throws Exception {
         String token = registerAndGetToken();
-        XpAwardRequest req = new XpAwardRequest("algoritmos", "bonus_algoritmos_reading", 10);
+        XpAwardRequest req = new XpAwardRequest("algoritmos", "quiz_algoritmos_q1");
 
         mockMvc.perform(post("/api/progress/xp")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.awarded").value(10))
+                .andExpect(jsonPath("$.awarded").value(5))
                 .andExpect(jsonPath("$.alreadyEarned").value(false))
-                .andExpect(jsonPath("$.progress.totalXp").value(10))
+                .andExpect(jsonPath("$.progress.totalXp").value(5))
                 .andExpect(jsonPath("$.progress.topicsCompleted").value(0));
 
         mockMvc.perform(post("/api/progress/xp")
@@ -87,14 +89,14 @@ class ProgressControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.awarded").value(0))
                 .andExpect(jsonPath("$.alreadyEarned").value(true))
-                .andExpect(jsonPath("$.progress.totalXp").value(10));
+                .andExpect(jsonPath("$.progress.totalXp").value(5));
 
         mockMvc.perform(get("/api/progress")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalXp").value(10))
+                .andExpect(jsonPath("$.totalXp").value(5))
                 .andExpect(jsonPath("$.topicsCompleted").value(0))
-                .andExpect(jsonPath("$.earnedEventKeys", hasItem("bonus_algoritmos_reading")));
+                .andExpect(jsonPath("$.earnedEventKeys", hasItem("quiz_algoritmos_q1")));
     }
 
     @Test
@@ -152,7 +154,7 @@ class ProgressControllerTest {
     @DisplayName("POST /xp rejeita topicId fora do catálogo")
     void awardXp_invalidTopic() throws Exception {
         String token = registerAndGetToken();
-        XpAwardRequest req = new XpAwardRequest("topic-inexistente", "quiz_topic-inexistente_q1", 10);
+        XpAwardRequest req = new XpAwardRequest("topic-inexistente", "quiz_topic-inexistente_q1");
 
         mockMvc.perform(post("/api/progress/xp")
                         .header("Authorization", "Bearer " + token)
@@ -160,6 +162,66 @@ class ProgressControllerTest {
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message").value("topicId não cadastrado: topic-inexistente"));
+    }
+
+    @Test
+    @DisplayName("POST /xp usa o valor do catálogo e ignora campos extras da requisição")
+    void awardXp_serverDefinesAmount() throws Exception {
+        String token = registerAndGetToken();
+
+        mockMvc.perform(post("/api/progress/xp")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"topicId\":\"algoritmos\",\"reason\":\"quiz_algoritmos_q2\",\"amount\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.awarded").value(5))
+                .andExpect(jsonPath("$.progress.totalXp").value(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"atividade-inexistente", "quiz_algoritmos_q4", "quiz_arrays_q1", "visit_algoritmos"})
+    @DisplayName("POST /xp rejeita atividade que não pertence ao tópico")
+    void awardXp_unknownActivity(String reason) throws Exception {
+        String token = registerAndGetToken();
+
+        mockMvc.perform(post("/api/progress/xp")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new XpAwardRequest("algoritmos", reason))))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.message").value("reason não cadastrado para o tópico: " + reason));
+
+        mockMvc.perform(get("/api/progress").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.totalXp").value(0));
+    }
+
+    @Test
+    @DisplayName("simulador concede XP uma vez e só quando pertence ao tópico")
+    void simulatorXp_onlyForTopicSimulators() throws Exception {
+        String token = registerAndGetToken();
+        for (String exercise : new String[]{"algoritmos-check", "tad-check"}) {
+            mockMvc.perform(post("/api/learning/attempts")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"exerciseId\":\"" + exercise + "\",\"answer\":\"B\",\"timeSpentSeconds\":10}"))
+                    .andExpect(status().isOk());
+        }
+
+        expectSimulatorXp(token, "ARRAY", 8);
+        expectSimulatorXp(token, "ARRAY", 0);
+        expectSimulatorXp(token, "GRAPH", 0);
+        expectSimulatorXp(token, "OUTRO", 0);
+    }
+
+    private void expectSimulatorXp(String token, String simulatorType, int awarded) throws Exception {
+        mockMvc.perform(post("/api/simulations/events")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"topicId\":\"arrays\",\"simulatorType\":\"" + simulatorType
+                                + "\",\"action\":\"insert\",\"milestone\":\"FIRST_RUN\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventId").isNumber())
+                .andExpect(jsonPath("$.awarded").value(awarded));
     }
 
     @Test
