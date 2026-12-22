@@ -25,7 +25,8 @@ public class CodeExecutionService {
 
     private static final List<String> FORBIDDEN = List.of(
             "Runtime", "ProcessBuilder", "System.exit", "java.io", "java.nio",
-            "Thread", "ClassLoader", "reflect", "Socket", "URL", "while(true)");
+            "Thread", "ClassLoader", "reflect", "Socket", "URL", "while(true)",
+            "getenv", "getProperty", "getProperties", "ProcessHandle", "forName", "getClass", ".class");
 
     private final TopicCatalog topicCatalog;
     private final ProgressService progressService;
@@ -425,6 +426,8 @@ public class CodeExecutionService {
     private List<String> validateSource(String code) {
         List<String> failed = new ArrayList<>();
         if (code.length() > 6000) failed.add("Tamanho máximo excedido.");
+        // O javac resolve escapes Unicode antes de compilar, o que esconderia qualquer termo da lista abaixo.
+        if (code.contains("\\u")) failed.add("Uso proibido: escape Unicode");
         for (String forbidden : FORBIDDEN) {
             if (code.contains(forbidden)) failed.add("Uso proibido: " + forbidden);
         }
@@ -451,7 +454,7 @@ public class CodeExecutionService {
             dir = Files.createTempDirectory("aed-code-sandbox-");
             Path source = dir.resolve("UserSolution.java");
             Files.writeString(source, sourceFor(challenge, methodBody), StandardCharsets.UTF_8);
-            int compile = compiler.run(null, null, null, source.toString());
+            int compile = compiler.run(null, null, null, "-encoding", "UTF-8", source.toString());
             if (compile != 0) {
                 return new SandboxResult(false, "ERROR", List.of(), List.of("compilação"),
                         "O código não compilou dentro do sandbox.",
@@ -460,9 +463,13 @@ public class CodeExecutionService {
 
             String javaBin = Paths.get(System.getProperty("java.home"), "bin",
                     System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win") ? "java.exe" : "java").toString();
-            Process process = new ProcessBuilder(javaBin, "-cp", dir.toString(), "UserSolution")
-                    .redirectErrorStream(true)
-                    .start();
+            ProcessBuilder builder = new ProcessBuilder(javaBin,
+                    // Sem LANG/LC_ALL no ambiente isolado, a JVM usaria ASCII na saída e quebraria acentos.
+                    "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                    "-cp", dir.toString(), "UserSolution")
+                    .redirectErrorStream(true);
+            isolateEnvironment(builder);
+            Process process = builder.start();
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
@@ -479,6 +486,14 @@ public class CodeExecutionService {
         } finally {
             cleanup(dir);
         }
+    }
+
+    /**
+     * Remove o ambiente herdado do servidor (JWT_SECRET, DATABASE_PASSWORD etc.) do processo do aluno.
+     * SystemRoot é preservada porque a JVM depende dela no Windows.
+     */
+    static void isolateEnvironment(ProcessBuilder builder) {
+        builder.environment().keySet().removeIf(name -> !"SystemRoot".equalsIgnoreCase(name));
     }
 
     private SandboxResult executeInDockerSandbox(CodeChallenge challenge, String methodBody) {
