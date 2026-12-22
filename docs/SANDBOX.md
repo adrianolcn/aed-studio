@@ -49,7 +49,8 @@ Variáveis:
 - rejeição de escapes Unicode (`\uXXXX`), que esconderiam APIs proibidas da validação;
 - persistência de submissão sem expor stacktrace sensível ao aluno;
 - suporte a Docker como caminho recomendado para uso público;
-- container sem rede quando executado em modo Docker.
+- container sem rede quando executado em modo Docker;
+- limite de tempo também dentro do container, que termina sozinho 1s após `CODE_SANDBOX_TIMEOUT_SECONDS`.
 
 ## Riscos Conhecidos
 

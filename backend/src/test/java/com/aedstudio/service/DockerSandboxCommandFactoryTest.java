@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("DockerSandboxCommandFactory")
@@ -15,7 +16,7 @@ class DockerSandboxCommandFactoryTest {
     @DisplayName("monta comando com isolamento de rede, recursos e privilégios")
     void buildsHardenedDockerCommand() {
         DockerSandboxCommandFactory factory =
-                new DockerSandboxCommandFactory("eclipse-temurin:17-jdk", "0.5", "128m", "64");
+                new DockerSandboxCommandFactory("eclipse-temurin:17-jdk", "0.5", "128m", "64", 2);
 
         List<String> command = factory.build(Path.of("sandbox-workspace"));
 
@@ -27,5 +28,18 @@ class DockerSandboxCommandFactoryTest {
         assertTrue(command.contains("--read-only"));
         assertTrue(command.contains("no-new-privileges"));
         assertTrue(command.stream().anyMatch(arg -> arg.endsWith(":/workspace:ro")));
+    }
+
+    @Test
+    @DisplayName("container encerra sozinho após o tempo limite, mesmo sem o cliente docker")
+    void limitsExecutionTimeInsideContainer() {
+        DockerSandboxCommandFactory factory =
+                new DockerSandboxCommandFactory("eclipse-temurin:17-jdk", "0.5", "128m", "64", 2);
+
+        List<String> command = factory.build(Path.of("sandbox-workspace"));
+
+        int image = command.indexOf("eclipse-temurin:17-jdk");
+        assertEquals(List.of("timeout", "-s", "KILL", "3", "sh", "-c"), command.subList(image + 1, image + 7));
+        assertTrue(command.subList(0, image).contains("--init"));
     }
 }
