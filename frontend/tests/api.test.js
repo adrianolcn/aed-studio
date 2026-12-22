@@ -43,6 +43,7 @@ function loadApi({ location, fetchImpl, localStorage = createStorage(), sessionS
     sessionStorage,
     fetch: fetchImpl || (async () => response(200, {})),
     AbortController,
+    URL,
     URLSearchParams,
     setTimeout,
     clearTimeout,
@@ -79,6 +80,36 @@ test('permite configurar a base da API por query string', () => {
     },
   });
   assert.equal(api.getBase(), 'http://10.0.0.8:8080');
+});
+
+test('query string não redireciona credenciais para host externo', () => {
+  const load = (apiBase, hostname = 'aed.example.com') => loadApi({
+    location: {
+      protocol: 'https:',
+      hostname,
+      port: '',
+      origin: `https://${hostname}`,
+      pathname: '/login.html',
+      search: `?apiBase=${encodeURIComponent(apiBase)}`,
+    },
+  }).api.getBase();
+
+  for (const external of [
+    'https://evil.example',
+    'https://10.0.0.8.evil.example',
+    'https://localhost.evil.example',
+    'https://aed.example.com@evil.example',
+    '//evil.example',
+    'javascript:alert(1)',
+    'nao-e-url',
+  ]) {
+    assert.equal(load(external), 'https://aed.example.com', external);
+  }
+
+  assert.equal(load('https://aed.example.com:8443/backend/'), 'https://aed.example.com:8443/backend');
+  assert.equal(load('http://127.0.0.1:8080'), 'http://127.0.0.1:8080');
+  assert.equal(load('http://192.168.0.25:8080'), 'http://192.168.0.25:8080');
+  assert.equal(load('http://172.32.0.1:8080'), 'https://aed.example.com');
 });
 
 test('login persiste tokens sem credentials/include', async () => {
