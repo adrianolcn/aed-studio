@@ -3,10 +3,12 @@ package com.aedstudio.service;
 import com.aedstudio.dto.*;
 import com.aedstudio.exception.InvalidTopicException;
 import com.aedstudio.exception.LockedTopicException;
+import com.aedstudio.exception.SandboxUnavailableException;
 import com.aedstudio.model.CodeSubmission;
 import com.aedstudio.model.User;
 import com.aedstudio.repository.CodeSubmissionRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CodeExecutionService {
@@ -28,12 +31,17 @@ public class CodeExecutionService {
             "Thread", "ClassLoader", "reflect", "Socket", "URL", "while(true)",
             "getenv", "getProperty", "getProperties", "ProcessHandle", "forName", "getClass", ".class");
 
+    private static final String EXECUTION_DISABLED =
+            "A execução de código está desativada neste ambiente. O desafio e as dicas continuam disponíveis para estudo.";
+    private static final String EXECUTION_UNAVAILABLE =
+            "O avaliador de código está indisponível no momento. Sua solução não foi avaliada nem registrada; tente novamente mais tarde.";
+
     private final TopicCatalog topicCatalog;
     private final ProgressService progressService;
     private final DockerSandboxCommandFactory dockerSandboxCommandFactory;
     private final CodeSubmissionRepository codeSubmissionRepository;
 
-    @Value("${code.sandbox.mode:local}")
+    @Value("${code.sandbox.mode}")
     private String sandboxMode;
 
     @Value("${code.sandbox.timeout-seconds:2}")
@@ -54,6 +62,7 @@ public class CodeExecutionService {
         CodeChallenge challenge = challengeById(request.getChallengeId())
                 .orElseThrow(() -> new InvalidTopicException("challengeId não cadastrado: " + request.getChallengeId()));
         ensureTopicAvailable(user, challenge.topicId());
+        knownUnavailability().ifPresent(message -> { throw new SandboxUnavailableException(message); });
         List<String> failed = validateSource(request.getCode());
         if (!failed.isEmpty()) {
             return persistSubmission(user, challenge, request.getCode(), response(challenge, false, "ERROR", List.of(), failed,
@@ -195,6 +204,7 @@ public class CodeExecutionService {
 
     private CodeChallengeDto challengeFor(String topicId) {
         CodeChallenge challenge = codeChallenge(topicId);
+        Optional<String> unavailability = knownUnavailability();
         return CodeChallengeDto.builder()
                 .id(challenge.id())
                 .topicId(challenge.topicId())
@@ -211,6 +221,8 @@ public class CodeExecutionService {
                 .pseudoSkeleton(challenge.pseudoSkeleton())
                 .difficulty(challenge.difficulty())
                 .xp(challenge.xp())
+                .executionAvailable(unavailability.isEmpty())
+                .executionMessage(unavailability.orElse(null))
                 .build();
     }
 
@@ -434,18 +446,48 @@ public class CodeExecutionService {
     }
 
     private SandboxResult executeInSandbox(CodeChallenge challenge, String methodBody) {
-        if ("docker".equalsIgnoreCase(sandboxMode)) {
-            return executeInDockerSandbox(challenge, methodBody);
+        return CodeSandboxMode.from(sandboxMode) == CodeSandboxMode.DOCKER
+                ? executeInDockerSandbox(challenge, methodBody)
+                : executeInLocalSandbox(challenge, methodBody);
+    }
+
+    /** Indisponibilidade que já se conhece antes de receber código; falhas do Docker só aparecem na execução. */
+    private Optional<String> knownUnavailability() {
+        return switch (CodeSandboxMode.from(sandboxMode)) {
+            case DISABLED -> Optional.of(EXECUTION_DISABLED);
+            case LOCAL -> ToolProvider.getSystemJavaCompiler() == null
+                    ? Optional.of(EXECUTION_DISABLED)
+                    : Optional.empty();
+            case DOCKER -> Optional.empty();
+        };
+    }
+
+    /**
+     * Um container que não chega a rodar também termina com erro ou estoura o tempo. Sem esta verificação,
+     * daemon parado ou imagem ausente contariam como erro do aluno.
+     */
+    private void ensureDockerReady() throws IOException, InterruptedException {
+        Process check = new ProcessBuilder(dockerSandboxCommandFactory.buildReadinessCheck())
+                .redirectErrorStream(true)
+                .start();
+        boolean finished = check.waitFor(5, TimeUnit.SECONDS);
+        if (!finished) check.destroyForcibly();
+        if (!finished || check.exitValue() != 0) {
+            throw dockerUnavailable(finished
+                    ? new String(check.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim()
+                    : "docker não respondeu em 5s");
         }
-        return executeInLocalSandbox(challenge, methodBody);
+    }
+
+    private SandboxUnavailableException dockerUnavailable(String cause) {
+        log.error("Sandbox Docker indisponível: {}", cause);
+        return new SandboxUnavailableException(EXECUTION_UNAVAILABLE);
     }
 
     private SandboxResult executeInLocalSandbox(CodeChallenge challenge, String methodBody) {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
-            return new SandboxResult(false, "ERROR", List.of(), List.of("JDK compiler indisponível"),
-                    "O servidor precisa rodar com JDK para executar desafios de código.",
-                    "Instale/execute com JDK 17+, não apenas JRE.");
+            throw new SandboxUnavailableException(EXECUTION_DISABLED);
         }
 
         Path dir = null;
@@ -508,17 +550,25 @@ public class CodeExecutionService {
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
+                ensureDockerReady();
                 return new SandboxResult(false, "ERROR", List.of(), List.of("tempo limite"),
                         "Execução em container interrompida por exceder o tempo limite.",
                         "Revise laços sem avanço de índice ou condição de parada.");
             }
 
             String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+            // 125 a 127 indicam que o docker não conseguiu iniciar o comando dentro do container.
+            if (process.exitValue() >= 125 && process.exitValue() <= 127) {
+                throw dockerUnavailable(output);
+            }
+            if (process.exitValue() != 0 && linesWithPrefix(output, "PASS:").isEmpty() && linesWithPrefix(output, "FAIL:").isEmpty()) {
+                ensureDockerReady();
+            }
             return parseSandboxOutput(challenge, process.exitValue(), output, "container");
+        } catch (SandboxUnavailableException e) {
+            throw e;
         } catch (IOException e) {
-            return new SandboxResult(false, "ERROR", List.of(), List.of("docker indisponível"),
-                    "Não foi possível iniciar o sandbox Docker. Verifique se Docker está instalado e se a imagem está disponível.",
-                    "Em desenvolvimento, use CODE_SANDBOX_MODE=local.");
+            throw dockerUnavailable(e.getMessage());
         } catch (Exception e) {
             return new SandboxResult(false, "ERROR", List.of(), List.of("container"),
                     "Falha no sandbox Docker: " + e.getMessage(),

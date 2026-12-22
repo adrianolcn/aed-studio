@@ -1,6 +1,7 @@
 export const sandboxModes = Object.freeze({
   local: 'local',
   docker: 'docker',
+  disabled: 'disabled',
 });
 
 export function isSafeDisplayStatus(status) {

@@ -27,4 +27,6 @@ public class CodeChallengeDto {
     private String pseudoSkeleton;
     private Integer difficulty;
     private Integer xp;
+    private Boolean executionAvailable;
+    private String executionMessage;
 }

@@ -14,7 +14,7 @@ Este arquivo resume o caminho de evolução visível na raiz do repositório. A 
 ## Próximas Fases
 
 1. Completar extração gradual do front-end para módulos por domínio.
-2. Evoluir o judge para workers isolados e sandbox Docker obrigatório em ambiente público.
+2. Evoluir o judge para workers isolados.
 3. Ampliar E2E visual com fluxos por simulador e exercício de código.
 4. Criar área de professor, turmas e relatórios.
 5. Expandir conteúdo, desafios e geradores dinâmicos por tópico.

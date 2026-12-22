@@ -102,6 +102,14 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.LOCKED, "Tópico bloqueado", ex.getMessage(), request);
     }
 
+    // ── 503 Service Unavailable ─────────────────────────────────────
+
+    @ExceptionHandler(SandboxUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleSandboxUnavailable(
+            SandboxUnavailableException ex, HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, "Execução de código indisponível", ex.getMessage(), request);
+    }
+
     // ── 500 Internal Server Error ────────────────────────────────────
 
     @ExceptionHandler(Exception.class)

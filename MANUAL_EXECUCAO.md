@@ -237,17 +237,17 @@ http://192.168.0.25:5500/frontend/login.html?apiBase=http://192.168.0.25:8080
 
 ## 10. Ativar Sandbox Docker Para Produção
 
-Para desenvolvimento, o projeto usa:
+Para desenvolvimento (perfil `dev`), o projeto usa:
 
 ```dotenv
 CODE_SANDBOX_MODE=local
 ```
 
-Para produção ou uso público, altere para:
+Para produção ou uso público, altere para `docker`. Fora dos perfis `dev`, `test` e `e2e`, a aplicação não sobe com `local`:
 
 ```dotenv
 CODE_SANDBOX_MODE=docker
-CODE_SANDBOX_TIMEOUT_SECONDS=2
+CODE_SANDBOX_TIMEOUT_SECONDS=5
 CODE_SANDBOX_DOCKER_IMAGE=eclipse-temurin:17-jdk
 CODE_SANDBOX_DOCKER_CPUS=0.5
 CODE_SANDBOX_DOCKER_MEMORY=128m
@@ -441,7 +441,7 @@ docker --version
 docker run --rm --network none eclipse-temurin:17-jdk java -version
 ```
 
-Em desenvolvimento, você pode voltar temporariamente para:
+Em desenvolvimento (`SPRING_PROFILES_ACTIVE=dev`), você pode voltar temporariamente para:
 
 ```dotenv
 CODE_SANDBOX_MODE=local
