@@ -10,6 +10,9 @@ Este roadmap organiza evoluções futuras sem perder a coerência arquitetural d
 - Manter Docker Compose como caminho demonstrável de 1 comando.
 - Expandir E2E por domínio com Playwright.
 
+- Compartilhar o limite de tentativas de login entre instâncias.
+- Executar o judge em workers próprios, fora do processo da API.
+
 ### 1. Judge Multi-Linguagem
 
 - Suporte a Python e JavaScript.
@@ -21,7 +24,6 @@ Este roadmap organiza evoluções futuras sem perder a coerência arquitetural d
 - Monaco Editor integrado de forma completa.
 - Templates por desafio.
 - Destaque de erros de compilação.
-- Visualização de testes passados/falhos por cenário.
 
 ### 3. Analytics Avançado
 

@@ -244,8 +244,8 @@ test('login usa AedApi e não usa fetch manual com credentials', () => {
 
 test('interface não expõe status técnico de API para o aluno', () => {
   assert.match(loginHtml, /Ambiente seguro/);
-  assert.match(loginHtml, /v2\.0 · AED Studio/);
-  assert.match(appHtml, /v2\.0 · jornada do explorador/);
+  assert.match(loginHtml, /v2\.3 · AED Studio/);
+  assert.match(appHtml, /v2\.3 · jornada do explorador/);
   assert.doesNotMatch(loginHtml, /API verificando|API online|API offline|JWT \+ Sessão/);
   assert.doesNotMatch(appHtml, /API verificando|API online|API offline|API integrada/);
   assert.doesNotMatch(appHtml, /\.shell\.app-loading\s*\{[^}]*opacity:\s*\.(?:3|35|4)/s);
@@ -276,6 +276,20 @@ test('evolução por semana mostra XP, semana sem prática e tabela equivalente'
   assert.doesNotMatch(html, /null|undefined|NaN/);
 
   assert.match(context.renderWeeklyProgress([week('2026-12-14')]), /Nenhuma atividade/);
+});
+
+test('versão é a mesma no backend, no pacote e no changelog', () => {
+  const read = (...file) => fs.readFileSync(path.join(root, '..', ...file), 'utf8');
+  const { version } = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  assert.equal(lock.version, version);
+  assert.equal(lock.packages[''].version, version);
+  assert.equal(/<artifactId>aed-studio[\w-]*<\/artifactId>\s*<version>([^<]+)</.exec(read('backend', 'pom.xml'))[1], version);
+  assert.equal(/^## (\S+) - /m.exec(read('CHANGELOG.md'))[1], version);
+});
+
+test('editor de código tem o mesmo estilo no tópico e em Exercícios', () => {
+  assert.match(appHtml, /\.code-sandbox-panel textarea, #practice-code-host textarea \{ width: 100%; min-height: 150px;/);
 });
 
 test('health público e base configurável existem no cliente central', () => {

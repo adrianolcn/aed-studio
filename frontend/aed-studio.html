@@ -513,7 +513,7 @@ html, body {
 .scenario-row.fail strong { color: var(--coral); }
 .scenario-output { margin: 6px 0 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; color: var(--text1); }
 .code-sandbox-panel { margin: 12px 0 18px; background: var(--bg1); border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 8px; padding: 14px; }
-.code-sandbox-panel textarea { width: 100%; min-height: 150px; background: var(--bg0); color: var(--text0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
+.code-sandbox-panel textarea, #practice-code-host textarea { width: 100%; min-height: 150px; margin-top: 10px; background: var(--bg0); color: var(--text0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
 .judge-notice { margin: 10px 0; border: 1px solid var(--amber); background: var(--bg2); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; color: var(--text1); }
 .judge-notice strong { color: var(--amber); }
 .simulator-toolbar button:disabled { opacity: .5; cursor: not-allowed; }
@@ -1141,7 +1141,7 @@ canvas { display: block; width: 100%; }
   </span>
   <div class="tr">
     <span class="tbadge java">Java 17</span>
-    <span class="tbadge ver" id="topics-badge">v2.0 · 20 tópicos</span>
+    <span class="tbadge ver" id="topics-badge">v2.3 · 20 tópicos</span>
     <!-- Seletor de tema -->
     <div class="theme-dropdown-wrap" id="theme-wrap">
       <button class="theme-btn" id="theme-btn" onclick="toggleThemeDropdown()" aria-label="Tema">
@@ -3927,7 +3927,7 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
   <div class="sbi"><div class="dot"></div>Java 17</div>
   <div class="sbi"><div class="dot"></div><span id="sb-topic">início</span></div>
   <div class="sbr">
-    <div class="sbi">v2.0 · jornada do explorador</div>
+    <div class="sbi">v2.3 · jornada do explorador</div>
     <div class="sbi" id="sb-progress">0 / 20 tópicos</div>
   </div>
 </div>
@@ -6649,7 +6649,7 @@ function applyCatalog(catalog) {
   topicCatalog = catalog.topics || [];
   TOTAL_TOPICS = catalog.totalTopics || topicCatalog.length || TOTAL_TOPICS;
   const topicsBadge=document.getElementById('topics-badge');
-  if(topicsBadge) topicsBadge.textContent='v2.0 · '+TOTAL_TOPICS+' tópicos';
+  if(topicsBadge) topicsBadge.textContent='v2.3 · '+TOTAL_TOPICS+' tópicos';
   updateProgress();
 }
 
