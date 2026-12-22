@@ -44,7 +44,7 @@ const AedApi = (() => {
     const meta = document.querySelector('meta[name="aed-api-base"]')?.content;
     const configured =
       win.AED_API_BASE ||
-      params.get('apiBase') ||
+      trustedQueryBase(params.get('apiBase'), win.location?.hostname) ||
       meta ||
       localStorage.getItem(API_BASE_KEY);
     if (configured) return configured;
@@ -55,6 +55,26 @@ const AedApi = (() => {
       return `${loc.protocol}//${loc.hostname}:8080`;
     }
     return loc.origin || 'http://localhost:8080';
+  }
+
+  /**
+   * `?apiBase=` vem de um link, que pode ter sido montado por terceiros, e define para onde
+   * vão e-mail, senha e tokens. Por isso só vale para o host da própria página, loopback ou rede local.
+   */
+  function trustedQueryBase(value, pageHostname) {
+    if (!value) return null;
+    let url;
+    try { url = new URL(value); } catch { return null; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+
+    const host = url.hostname;
+    const local = host === 'localhost' || host === '[::1]' || /^127(\.\d+){3}$/.test(host);
+    const privateNetwork =
+      /^10(\.\d+){3}$/.test(host) ||
+      /^192\.168(\.\d+){2}$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])(\.\d+){2}$/.test(host);
+    if (host !== pageHostname && !local && !privateNetwork) return null;
+    return url.origin + url.pathname;
   }
 
   function setBase(base, persist = true) {
