@@ -484,6 +484,13 @@ html, body {
 .mission-list { display: grid; gap: 8px; margin-top: 10px; }
 .mission-card { border: 1px solid var(--border); background: var(--bg2); border-radius: 8px; padding: 10px; }
 .mission-card.done { border-color: var(--green); }
+.scenario-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.scenario-row { display: flex; gap: 10px; font-size: 12px; line-height: 1.5; color: var(--text1); }
+.scenario-row strong { flex: 0 0 72px; }
+.scenario-row span { min-width: 0; overflow-wrap: anywhere; }
+.scenario-row.pass strong { color: var(--green); }
+.scenario-row.fail strong { color: var(--coral); }
+.scenario-output { margin: 6px 0 0; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; color: var(--text1); }
 .code-sandbox-panel { margin: 12px 0 18px; background: var(--bg1); border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 8px; padding: 14px; }
 .code-sandbox-panel textarea { width: 100%; min-height: 150px; background: var(--bg0); color: var(--text0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
 .code-contract { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(180px, .45fr); align-items: stretch; margin: 10px 0; }
@@ -4658,14 +4665,7 @@ async function renderPracticeCodeTool(topicId) {
       fb.style.color = 'var(--coral)';
       return;
     }
-    const passed = result.passedChecks || [];
-    const failed = result.failedChecks || [];
-    fb.innerHTML = `
-      <div>${result.feedback}${result.awarded ? ' +' + result.awarded + ' XP' : ''}</div>
-      <div class="meta">${result.status || ''} · submissão #${result.submissionId || '-'} · ${result.executionTimeMs || 0} ms · ${result.passedCount || passed.length}/${result.totalChecks || (passed.length + failed.length)} cenários passaram</div>
-      ${passed.length ? `<div class="expedition-copy"><strong>passaram:</strong> ${passed.join(', ')}</div>` : ''}
-      ${failed.length ? `<div class="expedition-copy"><strong>ajustar:</strong> ${failed.join(', ')}</div>` : ''}
-      ${result.hint ? `<div class="expedition-copy"><strong>dica:</strong> ${result.hint}</div>` : ''}`;
+    fb.innerHTML = renderCodeResult(result);
     fb.style.color = result.accepted ? 'var(--green)' : 'var(--coral)';
     if (result.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     refreshCodeHistory(host, challenge.id);
@@ -5337,6 +5337,36 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function parseFailedScenario(line) {
+  const match = /^(.*) esperado=(-?\d+) obtido=(-?\d+)$/.exec(line);
+  return match ? { name: match[1], expected: match[2], actual: match[3] } : null;
+}
+
+/* Tudo que vem de passedChecks/failedChecks pode conter a saída do programa do aluno: sempre escapar. */
+function renderCodeResult(result) {
+  const passed = result.passedChecks || [];
+  const failed = result.failedChecks || [];
+  const passedCount = result.passedCount || passed.length;
+  const totalChecks = result.totalChecks || (passed.length + failed.length);
+  const rows = passed.map(name => `<li class="scenario-row pass"><strong>✓ passou</strong><span>${escapeHtml(name)}</span></li>`);
+  const notes = [];
+  let failedScenarios = 0;
+  failed.forEach(line => {
+    const scenario = parseFailedScenario(line);
+    if (!scenario) { notes.push(line); return; }
+    failedScenarios++;
+    rows.push(`<li class="scenario-row fail"><strong>✗ falhou</strong><span>${escapeHtml(scenario.name)} · esperado <b>${scenario.expected}</b>, obtido <b>${scenario.actual}</b></span></li>`);
+  });
+  const notRun = Math.max(0, totalChecks - passed.length - failedScenarios);
+  return `
+      <div>${escapeHtml(result.feedback)}${result.awarded ? ' +' + result.awarded + ' XP' : ''}</div>
+      <div class="meta">${escapeHtml(result.status || '')} · submissão #${result.submissionId || '-'} · ${result.executionTimeMs || 0} ms · ${passedCount}/${totalChecks} cenários passaram</div>
+      ${rows.length ? `<ul class="scenario-list">${rows.join('')}</ul>` : ''}
+      ${notRun ? `<div class="expedition-copy">${notRun === 1 ? '1 cenário não foi executado.' : notRun + ' cenários não foram executados.'}</div>` : ''}
+      ${notes.length ? `<div class="expedition-copy"><strong>ajustar:</strong></div><pre class="scenario-output">${escapeHtml(notes.join('\n'))}</pre>` : ''}
+      ${result.hint ? `<div class="expedition-copy"><strong>dica:</strong> ${escapeHtml(result.hint)}</div>` : ''}`;
+}
+
 function renderCodeHistory(submissions = []) {
   if (!submissions.length) {
     return '<div class="expedition-copy">Nenhuma submissão registrada ainda para este desafio.</div>';
@@ -5420,14 +5450,7 @@ async function renderCodeSandboxPanel(pageId) {
       fb.style.color = 'var(--coral)';
       return;
     }
-    const passed = result.passedChecks || [];
-    const failed = result.failedChecks || [];
-    fb.innerHTML = `
-      <div>${result.feedback}${result.awarded ? ' +' + result.awarded + ' XP' : ''}</div>
-      <div class="meta">${result.status || ''} · submissão #${result.submissionId || '-'} · ${result.executionTimeMs || 0} ms · ${result.passedCount || passed.length}/${result.totalChecks || (passed.length + failed.length)} cenários passaram</div>
-      ${passed.length ? `<div class="expedition-copy"><strong>passaram:</strong> ${passed.join(', ')}</div>` : ''}
-      ${failed.length ? `<div class="expedition-copy"><strong>ajustar:</strong> ${failed.join(', ')}</div>` : ''}
-      ${result.hint ? `<div class="expedition-copy"><strong>dica:</strong> ${result.hint}</div>` : ''}`;
+    fb.innerHTML = renderCodeResult(result);
     fb.style.color = result.accepted ? 'var(--green)' : 'var(--coral)';
     if (result.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     refreshCodeHistory(panel, challenge.id);
