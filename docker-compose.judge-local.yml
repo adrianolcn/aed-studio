@@ -1,0 +1,13 @@
+# Demonstração do judge na sua própria máquina:
+#   docker compose -f docker-compose.yml -f docker-compose.judge-local.yml up --build
+#
+# ATENÇÃO: o código enviado nos desafios roda DENTRO do container do back-end, sem isolamento próprio.
+# Use só com alunos de confiança e nunca em um endereço público.
+services:
+  backend:
+    build:
+      args:
+        RUNTIME_IMAGE: eclipse-temurin:17-jdk
+    environment:
+      CODE_SANDBOX_MODE: local
+      CODE_SANDBOX_TIMEOUT_SECONDS: ${CODE_SANDBOX_TIMEOUT_SECONDS:-2}

@@ -54,4 +54,9 @@ public class DockerSandboxCommandFactory {
         command.add("javac /workspace/UserSolution.java -d /tmp/aed-out && java -cp /tmp/aed-out UserSolution");
         return command;
     }
+
+    /** Falha quando o daemon não responde ou a imagem não foi baixada. */
+    public List<String> buildReadinessCheck() {
+        return List.of("docker", "image", "inspect", "--format", "{{.Id}}", image);
+    }
 }

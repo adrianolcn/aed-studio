@@ -486,6 +486,9 @@ html, body {
 .mission-card.done { border-color: var(--green); }
 .code-sandbox-panel { margin: 12px 0 18px; background: var(--bg1); border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 8px; padding: 14px; }
 .code-sandbox-panel textarea { width: 100%; min-height: 150px; background: var(--bg0); color: var(--text0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; resize: vertical; }
+.judge-notice { margin: 10px 0; border: 1px solid var(--amber); background: var(--bg2); border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; color: var(--text1); }
+.judge-notice strong { color: var(--amber); }
+.simulator-toolbar button:disabled { opacity: .5; cursor: not-allowed; }
 .code-contract { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(180px, .45fr); align-items: stretch; margin: 10px 0; }
 .code-contract pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg0); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text0); font-size: 12px; }
 .code-history { margin-top: 10px; display: grid; gap: 8px; }
@@ -4639,9 +4642,10 @@ async function renderPracticeCodeTool(topicId) {
         <pre style="white-space:pre-wrap;color:var(--text1);font-size:12px">${challenge.pseudoSkeleton || ''}</pre>
       </details>
     </div>
+    ${renderJudgeNotice(challenge)}
     <textarea spellcheck="false">${challenge.starterCode || ''}</textarea>
     <div class="simulator-toolbar">
-      <button class="code-run">executar no sandbox</button>
+      <button class="code-run"${challenge.executionAvailable === false ? ' disabled' : ''}>executar no sandbox</button>
       <span class="expedition-copy">Ambiente isolado · dificuldade ${challenge.difficulty || 1} · ${challenge.xp || 0} XP.</span>
     </div>
     <div class="exercise-feedback"></div>
@@ -4654,7 +4658,7 @@ async function renderPracticeCodeTool(topicId) {
     const result = await AedApi.runCode(challenge.id, host.querySelector('textarea').value);
     const fb = host.querySelector('.exercise-feedback');
     if (!result) {
-      fb.textContent = 'Não foi possível executar o desafio. Verifique se o backend está rodando.';
+      fb.textContent = codeRunFailureMessage();
       fb.style.color = 'var(--coral)';
       return;
     }
@@ -5353,6 +5357,18 @@ function renderCodeHistory(submissions = []) {
   }).join('');
 }
 
+function renderJudgeNotice(challenge) {
+  if (challenge.executionAvailable !== false) return '';
+  return `<div class="judge-notice" role="status"><strong>Execução indisponível.</strong> ${escapeHtml(challenge.executionMessage || '')}</div>`;
+}
+
+function codeRunFailureMessage() {
+  const error = AedApi.getLastError();
+  return error?.status === 503
+    ? error.message
+    : 'Não foi possível executar o desafio agora. Verifique sua conexão e tente novamente.';
+}
+
 async function refreshCodeHistory(panel, challengeId) {
   const host = panel.querySelector('.code-history');
   if (!host) return;
@@ -5400,9 +5416,10 @@ async function renderCodeSandboxPanel(pageId) {
         <pre style="white-space:pre-wrap;color:var(--text1);font-size:12px">${challenge.pseudoSkeleton || ''}</pre>
       </details>
     </div>
+    ${renderJudgeNotice(challenge)}
     <textarea spellcheck="false">${challenge.starterCode || ''}</textarea>
     <div class="simulator-toolbar">
-      <button class="code-run">executar no sandbox</button>
+      <button class="code-run"${challenge.executionAvailable === false ? ' disabled' : ''}>executar no sandbox</button>
       <span class="expedition-copy">Ambiente isolado · dificuldade ${challenge.difficulty || 1} · ${challenge.xp || 0} XP.</span>
     </div>
     <div class="exercise-feedback"></div>
@@ -5416,7 +5433,7 @@ async function renderCodeSandboxPanel(pageId) {
     const result = await AedApi.runCode(challenge.id, panel.querySelector('textarea').value);
     const fb = panel.querySelector('.exercise-feedback');
     if (!result) {
-      fb.textContent = 'Não foi possível executar o desafio.';
+      fb.textContent = codeRunFailureMessage();
       fb.style.color = 'var(--coral)';
       return;
     }

@@ -14,7 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate Docker Compose
-        run: docker compose config
+        run: |
+          docker compose config
+          docker compose -f docker-compose.yml -f docker-compose.judge-local.yml config
 
   backend:
     name: backend / ${{ matrix.os }}

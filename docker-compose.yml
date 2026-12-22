@@ -34,12 +34,9 @@ services:
       JWT_REFRESH_MS: ${JWT_REFRESH_MS:-604800000}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5500,http://127.0.0.1:5500,http://localhost:8081}
       CORS_ORIGIN_PATTERNS: ${CORS_ORIGIN_PATTERNS:-http://localhost:*,http://127.0.0.1:*,http://192.168.*.*:*,http://10.*.*.*:*}
-      CODE_SANDBOX_MODE: ${CODE_SANDBOX_MODE:-local}
-      CODE_SANDBOX_TIMEOUT_SECONDS: ${CODE_SANDBOX_TIMEOUT_SECONDS:-2}
-      CODE_SANDBOX_DOCKER_IMAGE: ${CODE_SANDBOX_DOCKER_IMAGE:-eclipse-temurin:17-jdk}
-      CODE_SANDBOX_DOCKER_CPUS: ${CODE_SANDBOX_DOCKER_CPUS:-0.5}
-      CODE_SANDBOX_DOCKER_MEMORY: ${CODE_SANDBOX_DOCKER_MEMORY:-128m}
-      CODE_SANDBOX_DOCKER_PIDS_LIMIT: ${CODE_SANDBOX_DOCKER_PIDS_LIMIT:-64}
+      # Este container não tem acesso ao Docker, então aqui nenhum código de aluno é executado.
+      # Para demonstrar o judge na sua máquina, some docker-compose.judge-local.yml (docs/SANDBOX.md).
+      CODE_SANDBOX_MODE: disabled
     ports:
       - "${BACKEND_PORT:-8080}:8080"
 

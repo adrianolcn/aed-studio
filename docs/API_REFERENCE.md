@@ -64,8 +64,8 @@ http://localhost:8080/swagger-ui/index.html
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| `GET` | `/api/code/topics/{topicId}/challenges` | Sim | Lista desafios de código do tópico |
-| `POST` | `/api/code/run` | Sim | Executa solução no judge e persiste submissão |
+| `GET` | `/api/code/topics/{topicId}/challenges` | Sim | Lista desafios de código do tópico; `executionAvailable` e `executionMessage` dizem se o judge está ativo |
+| `POST` | `/api/code/run` | Sim | Executa solução no judge e persiste submissão; `503` se o judge estiver indisponível |
 | `GET` | `/api/code/submissions?topicId=&exerciseId=` | Sim | Lista histórico filtrável de submissões |
 | `GET` | `/api/code/submissions/latest?exerciseId=` | Sim | Última submissão do desafio |
 | `GET` | `/api/code/submissions/best?exerciseId=` | Sim | Melhor submissão do desafio |

@@ -9,14 +9,12 @@ Este roadmap organiza evoluções futuras sem perder a coerência arquitetural d
 - Completar extração gradual do script inline para `frontend/js/`.
 - Manter Docker Compose como caminho demonstrável de 1 comando.
 - Expandir E2E por domínio com Playwright.
-- Tornar sandbox Docker obrigatório fora de desenvolvimento.
 
 ### 1. Judge Multi-Linguagem
 
 - Suporte a Python e JavaScript.
 - Casos de teste por linguagem.
 - Métricas separadas por linguagem.
-- Sandbox Docker obrigatório em uso público.
 
 ### 2. Editor de Código Mais Rico
 

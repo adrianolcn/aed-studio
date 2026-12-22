@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const appHtml = fs.readFileSync(path.join(root, 'aed-studio.html'), 'utf8');
@@ -157,6 +158,26 @@ test('simuladores, recomendações, analytics e exercícios dinâmicos estão in
   assert.match(appHtml, /mapa de progresso/);
   assert.match(appHtml, /sandbox de código/);
   assert.match(appHtml, /validar missão/);
+});
+
+test('judge indisponível avisa o aluno e não oferece execução', () => {
+  const source = name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
+  let lastError = null;
+  const context = vm.createContext({ AedApi: { getLastError: () => lastError } });
+  vm.runInContext(['escapeHtml', 'renderJudgeNotice', 'codeRunFailureMessage'].map(source).join('\n'), context);
+
+  assert.equal(context.renderJudgeNotice({ executionAvailable: true }), '');
+  assert.equal(context.renderJudgeNotice({}), '');
+  assert.match(context.renderJudgeNotice({ executionAvailable: false, executionMessage: 'desativada <aqui>' }),
+    /Execução indisponível\..*desativada &lt;aqui&gt;/);
+
+  lastError = { status: 503, message: 'O avaliador está indisponível.' };
+  assert.equal(context.codeRunFailureMessage(), 'O avaliador está indisponível.');
+  lastError = { status: 500, message: 'Ocorreu um erro inesperado.' };
+  assert.match(context.codeRunFailureMessage(), /Verifique sua conexão/);
+
+  assert.equal(appHtml.match(/\$\{renderJudgeNotice\(challenge\)\}/g).length, 2);
+  assert.equal(appHtml.match(/fb\.textContent = codeRunFailureMessage\(\);/g).length, 2);
 });
 
 test('login usa AedApi e não usa fetch manual com credentials', () => {

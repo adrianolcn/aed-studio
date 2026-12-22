@@ -152,7 +152,13 @@ Depois acesse:
 - Back-end: `http://localhost:8080`
 - Health check: `http://localhost:8080/api/health`
 
-O Compose sobe PostgreSQL, API e front-end. O sandbox usa `CODE_SANDBOX_MODE=local` por padrão para reduzir atrito no desenvolvimento. Para uso público, configure `CODE_SANDBOX_MODE=docker` e revise [`docs/SANDBOX.md`](docs/SANDBOX.md).
+O Compose sobe PostgreSQL, API e front-end. A execução de código dos desafios fica desativada nesse caminho. Para demonstrar o judge na sua própria máquina:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.judge-local.yml up --build
+```
+
+Nesse modo o código dos desafios roda dentro do container do back-end, sem isolamento próprio: não use em endereço público. Veja [`docs/SANDBOX.md`](docs/SANDBOX.md).
 
 ### 1. Clonar o repositório
 
@@ -499,18 +505,19 @@ const history = await AedApi.getCodeSubmissions({ exerciseId: challenges[0].id }
 
 ## Sandbox de Código em Produção
 
-O AED·Studio possui dois modos de execução para desafios de código:
+O AED·Studio possui três modos de execução para desafios de código:
 
 | Modo | Uso recomendado | Como funciona |
 |---|---|---|
-| `local` | Desenvolvimento e testes automatizados | Compila e executa em processo local com timeout e bloqueio de APIs perigosas |
+| `disabled` | Ambientes sem Docker | Nenhum código é executado; desafios e dicas ficam disponíveis para leitura |
+| `local` | Só nos perfis `dev`, `test` e `e2e`; a aplicação não sobe com ele nos demais | Compila e executa em processo local com timeout e bloqueio de APIs perigosas |
 | `docker` | Produção e qualquer uso público | Executa cada submissão em container efêmero, sem rede, com filesystem de entrada somente leitura, `tmpfs`, limite de CPU, memória e PIDs |
 
 Para ativar o modo recomendado em produção:
 
 ```dotenv
 CODE_SANDBOX_MODE=docker
-CODE_SANDBOX_TIMEOUT_SECONDS=2
+CODE_SANDBOX_TIMEOUT_SECONDS=5
 CODE_SANDBOX_DOCKER_IMAGE=eclipse-temurin:17-jdk
 CODE_SANDBOX_DOCKER_CPUS=0.5
 CODE_SANDBOX_DOCKER_MEMORY=128m

@@ -16,7 +16,7 @@ Serviços esperados:
 - Health: `http://localhost:8080/api/health`
 - PostgreSQL: `localhost:5432`
 
-O Compose sobe banco, API e front-end. O sandbox usa `CODE_SANDBOX_MODE=local` por padrão para reduzir fricção em ambiente de desenvolvimento. Para demonstração pública, use `CODE_SANDBOX_MODE=docker` e garanta Docker disponível no host do back-end.
+O Compose sobe banco, API e front-end. A execução de código dos desafios fica desativada nesse caminho, e o aluno vê um aviso. Para demonstrar o judge na sua máquina, some `docker-compose.judge-local.yml`; para uso público, rode o back-end em um host com Docker e `CODE_SANDBOX_MODE=docker`. Veja [`SANDBOX.md`](SANDBOX.md).
 
 Esse caminho não exige Maven instalado na máquina host: o build do back-end acontece dentro do container.
 
