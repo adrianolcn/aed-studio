@@ -9,13 +9,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 @Slf4j
@@ -23,7 +28,12 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class JwtService {
 
-    private static final String DEV_DEFAULT_SECRET = "dev-secret-min-32-chars-change-in-prod";
+    // Valores que já apareceram em arquivos públicos do repositório: nunca servem para assinar tokens.
+    private static final Set<String> PUBLIC_SECRETS = Set.of(
+            "dev-secret-min-32-chars-change-in-prod",
+            "TROQUE_POR_UMA_CHAVE_SECRETA_LONGA_E_ALEATORIA_DE_AO_MENOS_256_BITS",
+            "gere_uma_chave_com_64_bytes_em_base64");
+    private static final Profiles DEVELOPMENT = Profiles.of("(dev | test | e2e) & !prod");
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -35,15 +45,20 @@ public class JwtService {
 
     @PostConstruct
     void validateSecret() {
-        boolean production = environment.matchesProfiles("prod");
-        if (production && DEV_DEFAULT_SECRET.equals(secretKey)) {
-            throw new IllegalStateException("JWT_SECRET seguro é obrigatório em produção");
+        if (secretKey == null || secretKey.isBlank() || PUBLIC_SECRETS.contains(secretKey.trim())) {
+            if (!environment.acceptsProfiles(DEVELOPMENT)) {
+                throw new IllegalStateException(
+                        "JWT_SECRET próprio é obrigatório fora dos perfis dev, test e e2e (perfis ativos: "
+                                + Arrays.toString(environment.getActiveProfiles())
+                                + "). Gere um com: openssl rand -base64 64");
+            }
+            byte[] random = new byte[64];
+            new SecureRandom().nextBytes(random);
+            secretKey = Base64.getEncoder().encodeToString(random);
+            log.warn("JWT_SECRET não definido: usando uma chave aleatória que vale só até a aplicação reiniciar.");
         }
-        if (secretKey == null || secretKey.getBytes(StandardCharsets.UTF_8).length < 32) {
+        if (secretKey.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("JWT_SECRET deve ter ao menos 32 bytes");
-        }
-        if (DEV_DEFAULT_SECRET.equals(secretKey)) {
-            log.warn("Usando JWT_SECRET padrão de desenvolvimento. Troque antes de publicar.");
         }
     }
 

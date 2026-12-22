@@ -100,7 +100,7 @@ DATABASE_URL=jdbc:postgresql://localhost:5432/aedstudio
 DATABASE_USER=aedstudio
 DATABASE_PASSWORD=troque_esta_senha
 
-JWT_SECRET=TROQUE_POR_UMA_CHAVE_SECRETA_LONGA_E_ALEATORIA_DE_AO_MENOS_256_BITS
+JWT_SECRET=
 JWT_EXPIRATION_MS=3600000
 JWT_REFRESH_MS=604800000
 
@@ -112,7 +112,7 @@ SPRING_PROFILES_ACTIVE=dev
 CODE_SANDBOX_MODE=local
 ```
 
-Para gerar um `JWT_SECRET` no PowerShell:
+No perfil `dev`, `JWT_SECRET` vazio usa uma chave aleatória a cada execução. Nos demais, a chave é obrigatória. Para gerar uma no PowerShell:
 
 ```powershell
 [Convert]::ToBase64String((1..64 | ForEach-Object { [byte](Get-Random -Max 256) }))

@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.*;
@@ -136,6 +137,32 @@ class AuthControllerTest {
                         .content(objectMapper.writeValueAsString(login)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("E-mail ou senha inválidos"));
+    }
+
+    @Test
+    @DisplayName("POST /login → 429 após muitas tentativas, mesmo trocando X-Forwarded-For")
+    void login_tooManyAttempts() throws Exception {
+        String wrong = objectMapper.writeValueAsString(new LoginRequest(EMAIL, "SenhaErrada1"));
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(loginFrom("10.9.9.9", wrong).header("X-Forwarded-For", "10.1.1." + i))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(loginFrom("10.9.9.9", wrong).header("X-Forwarded-For", "10.1.1.99"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.message").value(containsString("Muitas tentativas de login")));
+        mockMvc.perform(loginFrom("10.9.9.8", wrong)).andExpect(status().isUnauthorized());
+    }
+
+    private static MockHttpServletRequestBuilder loginFrom(String address, String body) {
+        return post("/api/auth/login")
+                .with(request -> {
+                    request.setRemoteAddr(address);
+                    return request;
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body);
     }
 
     // ── GET /me ──────────────────────────────────────────────────────
