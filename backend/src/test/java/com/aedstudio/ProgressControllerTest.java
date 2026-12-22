@@ -3,6 +3,7 @@ package com.aedstudio.controller;
 import com.aedstudio.dto.RegisterRequest;
 import com.aedstudio.dto.TopicVisitRequest;
 import com.aedstudio.dto.XpAwardRequest;
+import com.aedstudio.service.TopicCatalog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.hasKey;
@@ -33,6 +35,7 @@ class ProgressControllerTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired TopicCatalog topicCatalog;
 
     @Test
     @DisplayName("POST /visit registra visita de forma idempotente")
@@ -70,7 +73,7 @@ class ProgressControllerTest {
     @DisplayName("POST /xp concede XP uma vez sem concluir tópico fora do fluxo de exercício")
     void awardXp_idempotent() throws Exception {
         String token = registerAndGetToken();
-        XpAwardRequest req = new XpAwardRequest("algoritmos", "quiz_algoritmos_q1");
+        XpAwardRequest req = correctQuiz("algoritmos", "quiz_algoritmos_q1");
 
         mockMvc.perform(post("/api/progress/xp")
                         .header("Authorization", "Bearer " + token)
@@ -113,7 +116,7 @@ class ProgressControllerTest {
         mockMvc.perform(post("/api/learning/attempts")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"B\",\"timeSpentSeconds\":42}"))
+                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"" + correctAnswer("algoritmos-check") + "\",\"timeSpentSeconds\":42}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true))
                 .andExpect(jsonPath("$.topicCompleted").value(true))
@@ -154,7 +157,7 @@ class ProgressControllerTest {
     @DisplayName("POST /xp rejeita topicId fora do catálogo")
     void awardXp_invalidTopic() throws Exception {
         String token = registerAndGetToken();
-        XpAwardRequest req = new XpAwardRequest("topic-inexistente", "quiz_topic-inexistente_q1");
+        XpAwardRequest req = new XpAwardRequest("topic-inexistente", "quiz_topic-inexistente_q1", "A");
 
         mockMvc.perform(post("/api/progress/xp")
                         .header("Authorization", "Bearer " + token)
@@ -172,14 +175,59 @@ class ProgressControllerTest {
         mockMvc.perform(post("/api/progress/xp")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"topicId\":\"algoritmos\",\"reason\":\"quiz_algoritmos_q2\",\"amount\":10}"))
+                        .content("{\"topicId\":\"algoritmos\",\"reason\":\"quiz_algoritmos_q2\",\"answer\":\""
+                                + correctQuiz("algoritmos", "quiz_algoritmos_q2").getAnswer() + "\",\"amount\":10}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.awarded").value(5))
                 .andExpect(jsonPath("$.progress.totalXp").value(5));
     }
 
+    @Test
+    @DisplayName("POST /xp corrige a resposta: errada não concede XP e pode ser refeita")
+    void readingQuiz_wrongAnswer() throws Exception {
+        String token = registerAndGetToken();
+        mockMvc.perform(post("/api/learning/attempts")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\""
+                                + correctAnswer("algoritmos-check") + "\"}"))
+                .andExpect(status().isOk());
+
+        answerQuiz(token, new XpAwardRequest("tad", "quiz_tad-q1", "A"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(false))
+                .andExpect(jsonPath("$.feedback").isNotEmpty())
+                .andExpect(jsonPath("$.awarded").value(0))
+                .andExpect(jsonPath("$.alreadyEarned").value(false))
+                .andExpect(jsonPath("$.progress.totalXp").value(35));
+
+        answerQuiz(token, correctQuiz("tad", "quiz_tad-q1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correct").value(true))
+                .andExpect(jsonPath("$.awarded").value(10))
+                .andExpect(jsonPath("$.progress.totalXp").value(45));
+
+        answerQuiz(token, new XpAwardRequest("tad", "quiz_tad-q1", null)).andExpect(status().isBadRequest());
+    }
+
+    private ResultActions answerQuiz(String token, XpAwardRequest request) throws Exception {
+        return mockMvc.perform(post("/api/progress/xp")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)));
+    }
+
+    private String correctAnswer(String exerciseId) {
+        return topicCatalog.exercise(exerciseId).orElseThrow().correctAnswer();
+    }
+
+    private XpAwardRequest correctQuiz(String topicId, String eventKey) {
+        return new XpAwardRequest(topicId, eventKey,
+                topicCatalog.readingActivity(topicId, eventKey).orElseThrow().correctAnswer());
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"atividade-inexistente", "quiz_algoritmos_q4", "quiz_arrays_q1", "visit_algoritmos"})
+    @ValueSource(strings = {"atividade-inexistente", "quiz_algoritmos_q4", "quiz_arrays_q1", "visit_algoritmos", "code_tad"})
     @DisplayName("POST /xp rejeita atividade que não pertence ao tópico")
     void awardXp_unknownActivity(String reason) throws Exception {
         String token = registerAndGetToken();
@@ -187,7 +235,7 @@ class ProgressControllerTest {
         mockMvc.perform(post("/api/progress/xp")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new XpAwardRequest("algoritmos", reason))))
+                        .content(objectMapper.writeValueAsString(new XpAwardRequest("algoritmos", reason, "A"))))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.message").value("reason não cadastrado para o tópico: " + reason));
 
@@ -203,7 +251,7 @@ class ProgressControllerTest {
             mockMvc.perform(post("/api/learning/attempts")
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"exerciseId\":\"" + exercise + "\",\"answer\":\"B\",\"timeSpentSeconds\":10}"))
+                            .content("{\"exerciseId\":\"" + exercise + "\",\"answer\":\"" + correctAnswer(exercise) + "\",\"timeSpentSeconds\":10}"))
                     .andExpect(status().isOk());
         }
 

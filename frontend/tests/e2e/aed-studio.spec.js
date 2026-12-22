@@ -4,7 +4,9 @@ const apiBase = 'http://127.0.0.1:8080';
 
 async function completeCurrentExercise(page, topicId) {
   await openPracticeTopic(page, topicId);
-  const option = page.locator('#practice-required-host .exercise-option[data-answer="B"]').first();
+  const description = await page.evaluate(topicId => window.AedApi.getTopicCatalog()
+    .then(catalog => catalog.topics.find(topic => topic.id === topicId).description), topicId);
+  const option = page.locator('#practice-required-host .exercise-option').filter({ hasText: description });
   await expect(option).toBeVisible();
   await option.click();
   await expect.poll(
@@ -44,6 +46,8 @@ test('fluxo completo: login, dashboard, recomendação, simulador, código, prog
   await expect(page.locator('#recommendation-primary')).toBeVisible();
 
   await openTopic(page, 'algoritmos', 'algoritmos/estrutura-de-dados/inicio');
+  await page.locator('#page-algoritmos .qo').filter({ hasText: 'finitude' }).click();
+  await expect(page.locator('#page-algoritmos .qo.correct')).toHaveCount(1);
   await completeCurrentExercise(page, 'algoritmos');
   await expect(page.locator('#xp-label')).toContainText(/XP/);
 

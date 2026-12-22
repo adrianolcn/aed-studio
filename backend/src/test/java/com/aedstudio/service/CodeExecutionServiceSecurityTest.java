@@ -65,6 +65,20 @@ class CodeExecutionServiceSecurityTest {
                 ReflectionTestUtils.invokeMethod(result, "passedChecks"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"algoritmos", "arrays", "pilhas", "tad", "notacao", "ll", "bst", "hash", "grafos"})
+    @DisplayName("código inicial compila, mas não resolve o desafio")
+    void starterCodeCompilesWithoutSolving(String topicId) {
+        ReflectionTestUtils.setField(service, "timeoutSeconds", 10L);
+        assertEquals(List.of(), validate(CodeExecutionService.STARTER_CODE));
+
+        Object result = ReflectionTestUtils.invokeMethod(service, "executeInLocalSandbox",
+                ReflectionTestUtils.<Object>invokeMethod(service, "codeChallenge", topicId),
+                CodeExecutionService.STARTER_CODE);
+
+        assertEquals("FAILURE", ReflectionTestUtils.invokeMethod(result, "status"));
+    }
+
     private List<String> validate(String code) {
         return ReflectionTestUtils.invokeMethod(service, "validateSource", code);
     }

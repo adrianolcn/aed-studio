@@ -1959,28 +1959,28 @@ canvas { display: block; width: 100%; }
     <div class="qc">
       <div class="qq">Segundo as cinco propriedades de Knuth, qual dos procedimentos abaixo <em>não</em> é um algoritmo?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Busca linear: percorre um array do início até encontrar o elemento ou chegar ao fim</div>
-        <div class="qo" onclick="quiz(this,true)">B) "Enquanto não encontrar a prova do Último Teorema de Fermat, continue procurando" — viola a propriedade de <strong>finitude</strong>: não há garantia de que termina em tempo finito</div>
-        <div class="qo" onclick="quiz(this,false)">C) Algoritmo de Euclides: MDC(a, b) = MDC(b, a mod b) até b = 0</div>
-        <div class="qo" onclick="quiz(this,false)">D) Ordenação por inserção: para cada elemento, insere na posição correta entre os anteriores</div>
+        <div class="qo" onclick="quiz(this)">A) Busca linear: percorre um array do início até encontrar o elemento ou chegar ao fim</div>
+        <div class="qo" onclick="quiz(this)">B) Algoritmo de Euclides: MDC(a, b) = MDC(b, a mod b) até b = 0</div>
+        <div class="qo" onclick="quiz(this)">C) Ordenação por inserção: para cada elemento, insere na posição correta entre os anteriores</div>
+        <div class="qo" onclick="quiz(this)">D) "Enquanto não encontrar a prova do Último Teorema de Fermat, continue procurando" — viola a propriedade de <strong>finitude</strong>: não há garantia de que termina em tempo finito</div>
       </div>
     </div>
     <div class="qc">
       <div class="qq">A tese de Church-Turing implica que:</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Todo problema matemático pode ser resolvido por um computador</div>
-        <div class="qo" onclick="quiz(this,false)">B) Computadores modernos são mais poderosos que Máquinas de Turing</div>
-        <div class="qo" onclick="quiz(this,true)">C) Qualquer função efetivamente computável pode ser calculada por uma Máquina de Turing — o que significa que existem problemas <em>matematicamente bem-definidos</em> (como o Problema da Parada) que nenhum computador pode resolver</div>
-        <div class="qo" onclick="quiz(this,false)">D) Algoritmos randomizados estão fora do modelo de Turing</div>
+        <div class="qo" onclick="quiz(this)">A) Qualquer função efetivamente computável pode ser calculada por uma Máquina de Turing — o que significa que existem problemas <em>matematicamente bem-definidos</em> (como o Problema da Parada) que nenhum computador pode resolver</div>
+        <div class="qo" onclick="quiz(this)">B) Todo problema matemático pode ser resolvido por um computador</div>
+        <div class="qo" onclick="quiz(this)">C) Computadores modernos são mais poderosos que Máquinas de Turing</div>
+        <div class="qo" onclick="quiz(this)">D) Algoritmos randomizados estão fora do modelo de Turing</div>
       </div>
     </div>
     <div class="qc">
       <div class="qq">Por que a escolha da estrutura de dados afeta diretamente a complexidade de um algoritmo?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Porque estruturas mais complexas sempre resultam em algoritmos mais rápidos</div>
-        <div class="qo" onclick="quiz(this,true)">B) Porque as operações fundamentais do algoritmo (inserção, busca, remoção) têm custos diferentes em estruturas diferentes. Dijkstra com array simples é O(V²); com heap de mínimo é O((V+E) log V) — a lógica é a mesma, a estrutura determina o custo</div>
-        <div class="qo" onclick="quiz(this,false)">C) Porque estruturas de dados determinam a correção do algoritmo</div>
-        <div class="qo" onclick="quiz(this,false)">D) Porque a notação O() depende da linguagem de programação usada</div>
+        <div class="qo" onclick="quiz(this)">A) Porque estruturas mais complexas sempre resultam em algoritmos mais rápidos</div>
+        <div class="qo" onclick="quiz(this)">B) Porque estruturas de dados determinam a correção do algoritmo</div>
+        <div class="qo" onclick="quiz(this)">C) Porque as operações fundamentais do algoritmo (inserção, busca, remoção) têm custos diferentes em estruturas diferentes. Dijkstra com array simples é O(V²); com heap de mínimo é O((V+E) log V) — a lógica é a mesma, a estrutura determina o custo</div>
+        <div class="qo" onclick="quiz(this)">D) Porque a notação O() depende da linguagem de programação usada</div>
       </div>
     </div>
   </div>
@@ -1996,7 +1996,7 @@ canvas { display: block; width: 100%; }
     <div class="ptags"><span class="tag tt">teoria</span><span class="tag ts2">encapsulamento</span><span class="tag ti">implementação</span><span class="tag tc">contrato</span></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;background:#2a1a10;border:1px solid #4a3010;color:var(--amber)">🟢 Desafio teórico — 10 XP</span>
-      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;background:#1a2a10;border:1px solid #2d4a10;color:var(--green)">🚀 Desafio de código — 50 XP</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;background:#1a2a10;border:1px solid #2d4a10;color:var(--green)">🚀 Treino de código — sem XP</span>
     </div>
   </div>
 
@@ -2182,10 +2182,10 @@ player.<span class="fn">next</span>();
       </div>
       <div class="qq">Qual é a principal vantagem de utilizar um Tipo Abstrato de Dado (TAD) no desenvolvimento de software?</div>
       <div class="qopts">
-        <div class="qo" onclick="quizXP(this,false,'tad-q1','Não exatamente. Performance é uma preocupação da implementação, não do TAD. Lembre-se da caixa preta: o objetivo do TAD é organização e isolamento, não velocidade bruta.')">A) Tornar o código mais rápido na execução do processador.</div>
-        <div class="qo" onclick="quizXP(this,true,'tad-q1',null)">B) Esconder os detalhes de implementação, permitindo alterar o código interno sem quebrar o sistema de quem o utiliza.</div>
-        <div class="qo" onclick="quizXP(this,false,'tad-q1','Incorreto. O TAD não elimina a necessidade de algoritmos de ordenação — ele é um conceito de encapsulamento. A ordenação de dados dentro da estrutura ainda é necessária quando aplicável.')">C) Eliminar a necessidade de usar algoritmos de ordenação.</div>
-        <div class="qo" onclick="quizXP(this,false,'tad-q1','Não é isso. O TAD não gerencia memória automaticamente. O uso de memória depende da implementação concreta escolhida — um detalhe interno que o TAD deliberadamente esconde.')">D) Consumir menos memória RAM automaticamente.</div>
+        <div class="qo" onclick="quizXP(this,'tad-q1')">A) Tornar o código mais rápido na execução do processador.</div>
+        <div class="qo" onclick="quizXP(this,'tad-q1')">B) Esconder os detalhes de implementação, permitindo alterar o código interno sem quebrar o sistema de quem o utiliza.</div>
+        <div class="qo" onclick="quizXP(this,'tad-q1')">C) Eliminar a necessidade de usar algoritmos de ordenação.</div>
+        <div class="qo" onclick="quizXP(this,'tad-q1')">D) Consumir menos memória RAM automaticamente.</div>
       </div>
       <div id="tad-q1-feedback" style="display:none;margin-top:12px;padding:10px 14px;border-radius:var(--r-sm);font-size:12px;line-height:1.7"></div>
     </div>
@@ -2193,18 +2193,18 @@ player.<span class="fn">next</span>();
 
   <!-- 07 · Desafio de Código 50XP -->
   <div class="sec">
-    <div class="sectitle">// 07 · desafio de código — 🚀 50 XP</div>
+    <div class="sectitle">// 07 · treino de código</div>
     <div style="background:var(--bg1);border:1px solid var(--green);border-radius:var(--r-lg);overflow:hidden;margin-bottom:0">
       <div style="background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 18px;display:flex;align-items:center;justify-content:space-between">
         <div>
-          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--green);letter-spacing:.06em;margin-bottom:3px">DESAFIO DE CÓDIGO · 50 XP</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--green);letter-spacing:.06em;margin-bottom:3px">TREINO DE CÓDIGO · SEM XP</div>
           <div style="font-size:13px;color:var(--text0);font-weight:500">Complete a Caixa Preta: <code style="font-family:'IBM Plex Mono',monospace;color:var(--accent)">ContaBancaria.sacar()</code></div>
         </div>
-        <div id="tad-code-xp" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2)"></div>
       </div>
       <div style="padding:16px 18px">
         <div style="font-size:12px;color:var(--text1);line-height:1.8;margin-bottom:14px">
           O TAD <code style="font-family:'IBM Plex Mono',monospace;color:var(--accent);background:var(--bg2);padding:1px 5px;border-radius:4px">ContaBancaria</code> já tem os dados (<code style="font-family:'IBM Plex Mono',monospace;color:var(--text0)">saldo</code>) e as operações <code style="font-family:'IBM Plex Mono',monospace;color:var(--text0)">depositar()</code> e <code style="font-family:'IBM Plex Mono',monospace;color:var(--text0)">getSaldo()</code> implementadas. <strong style="color:var(--text0)">Sua missão:</strong> implementar <code style="font-family:'IBM Plex Mono',monospace;color:var(--accent)">sacar(double valor)</code> garantindo que o saldo não fique negativo. Se o saque for inválido, lance <code style="font-family:'IBM Plex Mono',monospace;color:var(--coral)">IllegalArgumentException</code>.
+          <br>Este treino confere só o texto do código, sem executá-lo, e não vale XP. O desafio de código do tópico, em Exercícios, é executado e vale XP.
         </div>
         <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);margin-bottom:6px;letter-spacing:.06em">EDITE O CÓDIGO ABAIXO:</div>
         <textarea id="tad-code-editor" spellcheck="false" style="width:100%;height:200px;background:var(--bg0);border:1px solid var(--border2);border-radius:var(--r-sm);padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text0);line-height:1.7;resize:vertical;outline:none;tab-size:4">public class ContaBancaria {
@@ -2230,7 +2230,7 @@ player.<span class="fn">next</span>();
     public double getSaldo() { return this.saldo; }
 }</textarea>
         <div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">
-          <button class="btn primary" style="font-size:12px;padding:8px 20px" onclick="runTADChallenge()">▶ Executar testes</button>
+          <button class="btn primary" style="font-size:12px;padding:8px 20px" onclick="runTADChallenge()">▶ Conferir código</button>
           <button class="btn" onclick="tadShowHint()">dica</button>
           <button class="btn" onclick="tadReset()">reset</button>
           <div id="tad-test-status" style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2)"></div>
@@ -2313,10 +2313,10 @@ player.<span class="fn">next</span>();
     <div class="qc">
       <div class="qq">Um algoritmo executa 3n² + 7n + 42 operações. Sua complexidade assintótica é:</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) O(3n²)</div>
-        <div class="qo" onclick="quiz(this,true)">B) O(n²) — descarta constante (3) e termos de ordem menor (7n + 42)</div>
-        <div class="qo" onclick="quiz(this,false)">C) O(n² + n)</div>
-        <div class="qo" onclick="quiz(this,false)">D) Θ(n) — o termo n domina para n pequeno</div>
+        <div class="qo" onclick="quiz(this)">A) O(3n²)</div>
+        <div class="qo" onclick="quiz(this)">B) O(n² + n)</div>
+        <div class="qo" onclick="quiz(this)">C) O(n²) — descarta constante (3) e termos de ordem menor (7n + 42)</div>
+        <div class="qo" onclick="quiz(this)">D) Θ(n) — o termo n domina para n pequeno</div>
       </div>
     </div>
   </div>
@@ -2424,10 +2424,10 @@ player.<span class="fn">next</span>();
     <div class="qc">
       <div class="qq">A recorrência T(n) = 2T(n/4) + Θ(√n). Qual o resultado pelo Teorema Mestre?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Θ(n)</div>
-        <div class="qo" onclick="quiz(this,true)">B) Θ(√n · log n) — Caso 2: log₄(2) = 0.5, f(n) = Θ(n^0.5)</div>
-        <div class="qo" onclick="quiz(this,false)">C) Θ(√n)</div>
-        <div class="qo" onclick="quiz(this,false)">D) Θ(n log n)</div>
+        <div class="qo" onclick="quiz(this)">A) Θ(n)</div>
+        <div class="qo" onclick="quiz(this)">B) Θ(√n)</div>
+        <div class="qo" onclick="quiz(this)">C) Θ(n log n)</div>
+        <div class="qo" onclick="quiz(this)">D) Θ(√n · log n) — Caso 2: log₄(2) = 0.5, f(n) = Θ(n^0.5)</div>
       </div>
     </div>
   </div>
@@ -2513,10 +2513,10 @@ player.<span class="fn">next</span>();
       <div class="qc">
         <div class="qq">Por que inserir no meio de um array é O(n) mesmo que o array já tenha espaço disponível?</div>
         <div class="qopts">
-          <div class="qo" onclick="quiz(this,false)">A) O array precisa ser realocado</div>
-          <div class="qo" onclick="quiz(this,true)">B) Todos os elementos após a posição inserida precisam ser deslocados uma posição para abrir espaço</div>
-          <div class="qo" onclick="quiz(this,false)">C) O índice de todos os elementos precisa ser recalculado</div>
-          <div class="qo" onclick="quiz(this,false)">D) O acesso por índice torna-se O(n) após a inserção</div>
+          <div class="qo" onclick="quiz(this)">A) Todos os elementos após a posição inserida precisam ser deslocados uma posição para abrir espaço</div>
+          <div class="qo" onclick="quiz(this)">B) O array precisa ser realocado</div>
+          <div class="qo" onclick="quiz(this)">C) O índice de todos os elementos precisa ser recalculado</div>
+          <div class="qo" onclick="quiz(this)">D) O acesso por índice torna-se O(n) após a inserção</div>
         </div>
       </div>
     </div>
@@ -2669,10 +2669,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Qual estrutura usar para implementar um sistema de undo/redo?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Uma fila única — ações na ordem de chegada</div>
-        <div class="qo" onclick="quiz(this,false)">B) Um array com acesso aleatório às ações</div>
-        <div class="qo" onclick="quiz(this,true)">C) Duas pilhas — uma para undo (ações passadas) e outra para redo (ações desfeitas). Undo: pop da pilha A, push na pilha B. Redo: pop da pilha B, push na pilha A</div>
-        <div class="qo" onclick="quiz(this,false)">D) Uma fila de prioridade — ações mais recentes têm maior prioridade</div>
+        <div class="qo" onclick="quiz(this)">A) Uma fila única — ações na ordem de chegada</div>
+        <div class="qo" onclick="quiz(this)">B) Um array com acesso aleatório às ações</div>
+        <div class="qo" onclick="quiz(this)">C) Duas pilhas — uma para undo (ações passadas) e outra para redo (ações desfeitas). Undo: pop da pilha A, push na pilha B. Redo: pop da pilha B, push na pilha A</div>
+        <div class="qo" onclick="quiz(this)">D) Uma fila de prioridade — ações mais recentes têm maior prioridade</div>
       </div>
     </div>
   </div>
@@ -2746,10 +2746,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
       <div class="qc">
         <div class="qq">Por que removeLast() é O(n) na lista simples mas O(1) na dupla?</div>
         <div class="qopts">
-          <div class="qo" onclick="quiz(this,false)">A) A lista dupla mantém o tamanho em cache</div>
-          <div class="qo" onclick="quiz(this,true)">B) Na lista simples é preciso percorrer até o penúltimo nó para atualizar seu next=null — não há como chegar lá sem partir do início. Na dupla, o último nó já aponta para o penúltimo via prev</div>
-          <div class="qo" onclick="quiz(this,false)">C) A lista dupla usa mais memória, o que a torna mais rápida</div>
-          <div class="qo" onclick="quiz(this,false)">D) Ambas são O(n) — a lista dupla não melhora removeLast()</div>
+          <div class="qo" onclick="quiz(this)">A) A lista dupla mantém o tamanho em cache</div>
+          <div class="qo" onclick="quiz(this)">B) Na lista simples é preciso percorrer até o penúltimo nó para atualizar seu next=null — não há como chegar lá sem partir do início. Na dupla, o último nó já aponta para o penúltimo via prev</div>
+          <div class="qo" onclick="quiz(this)">C) A lista dupla usa mais memória, o que a torna mais rápida</div>
+          <div class="qo" onclick="quiz(this)">D) Ambas são O(n) — a lista dupla não melhora removeLast()</div>
         </div>
       </div>
     </div>
@@ -2898,10 +2898,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Qual sequência de inserções produz uma BST perfeitamente degenerada?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) 5, 3, 7, 1, 4, 6, 8</div>
-        <div class="qo" onclick="quiz(this,true)">B) 1, 2, 3, 4, 5, 6, 7 — cada elemento vai para a direita do anterior, altura = n</div>
-        <div class="qo" onclick="quiz(this,false)">C) 4, 2, 6, 1, 3, 5, 7</div>
-        <div class="qo" onclick="quiz(this,false)">D) 7, 5, 3, 1, 2, 4, 6</div>
+        <div class="qo" onclick="quiz(this)">A) 5, 3, 7, 1, 4, 6, 8</div>
+        <div class="qo" onclick="quiz(this)">B) 4, 2, 6, 1, 3, 5, 7</div>
+        <div class="qo" onclick="quiz(this)">C) 7, 5, 3, 1, 2, 4, 6</div>
+        <div class="qo" onclick="quiz(this)">D) 1, 2, 3, 4, 5, 6, 7 — cada elemento vai para a direita do anterior, altura = n</div>
       </div>
     </div>
   </div>
@@ -2975,10 +2975,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Inserindo 10, 20, 30 numa AVL vazia (nessa ordem), qual rotação é disparada?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) LL — rotação direita em 10</div>
-        <div class="qo" onclick="quiz(this,false)">B) LR — rotação dupla</div>
-        <div class="qo" onclick="quiz(this,true)">C) RR — rotação esquerda em 10 (BF=−2 após inserir 30). 10→20→30 é caso RR</div>
-        <div class="qo" onclick="quiz(this,false)">D) Nenhuma — ainda está balanceada</div>
+        <div class="qo" onclick="quiz(this)">A) RR — rotação esquerda em 10 (BF=−2 após inserir 30). 10→20→30 é caso RR</div>
+        <div class="qo" onclick="quiz(this)">B) LL — rotação direita em 10</div>
+        <div class="qo" onclick="quiz(this)">C) LR — rotação dupla</div>
+        <div class="qo" onclick="quiz(this)">D) Nenhuma — ainda está balanceada</div>
       </div>
     </div>
   </div>
@@ -3045,10 +3045,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Por que um heap é ideal para fila de prioridade mas ruim para busca por valor arbitrário?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) O heap não suporta inserção</div>
-        <div class="qo" onclick="quiz(this,true)">B) O heap garante O(1) para o máximo/mínimo, mas não mantém ordem total — buscar um valor qualquer requer varrer o array inteiro: O(n)</div>
-        <div class="qo" onclick="quiz(this,false)">C) A busca num heap é O(log n)</div>
-        <div class="qo" onclick="quiz(this,false)">D) Heaps só funcionam com números inteiros</div>
+        <div class="qo" onclick="quiz(this)">A) O heap não suporta inserção</div>
+        <div class="qo" onclick="quiz(this)">B) A busca num heap é O(log n)</div>
+        <div class="qo" onclick="quiz(this)">C) O heap garante O(1) para o máximo/mínimo, mas não mantém ordem total — buscar um valor qualquer requer varrer o array inteiro: O(n)</div>
+        <div class="qo" onclick="quiz(this)">D) Heaps só funcionam com números inteiros</div>
       </div>
     </div>
   </div>
@@ -3184,10 +3184,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Por que colisões em tabelas hash são <em>inevitáveis</em> quando n &gt; m?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Porque funções de hash são inerentemente imprecisas</div>
-        <div class="qo" onclick="quiz(this,true)">B) Pelo Princípio da Casa dos Pombos: se n chaves precisam mapear para m posições e n &gt; m, pelo menos duas chaves devem ocupar a mesma posição — matematicamente inevitável, independente da qualidade da função de hash</div>
-        <div class="qo" onclick="quiz(this,false)">C) Porque Java não implementa hashing perfeito</div>
-        <div class="qo" onclick="quiz(this,false)">D) Colisões só ocorrem com chaves do mesmo tipo</div>
+        <div class="qo" onclick="quiz(this)">A) Porque funções de hash são inerentemente imprecisas</div>
+        <div class="qo" onclick="quiz(this)">B) Porque Java não implementa hashing perfeito</div>
+        <div class="qo" onclick="quiz(this)">C) Colisões só ocorrem com chaves do mesmo tipo</div>
+        <div class="qo" onclick="quiz(this)">D) Pelo Princípio da Casa dos Pombos: se n chaves precisam mapear para m posições e n &gt; m, pelo menos duas chaves devem ocupar a mesma posição — matematicamente inevitável, independente da qualidade da função de hash</div>
       </div>
     </div>
   </div>
@@ -3344,10 +3344,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Java usa Timsort internamente. Por que Timsort usa Insertion Sort para subarrays pequenos em vez de chamar Merge Sort recursivamente?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Porque Insertion Sort é mais fácil de implementar</div>
-        <div class="qo" onclick="quiz(this,true)">B) Para n pequeno, a constante de Insertion Sort é menor e sua localidade de cache é melhor. O overhead de chamadas recursivas do Merge Sort supera o custo teórico O(n²) quando n &lt; ~64. O(n²) com constante pequena pode bater O(n log n) com constante grande.</div>
-        <div class="qo" onclick="quiz(this,false)">C) Porque Merge Sort não funciona em subarrays</div>
-        <div class="qo" onclick="quiz(this,false)">D) Para economizar memória nos subarrays</div>
+        <div class="qo" onclick="quiz(this)">A) Porque Insertion Sort é mais fácil de implementar</div>
+        <div class="qo" onclick="quiz(this)">B) Para n pequeno, a constante de Insertion Sort é menor e sua localidade de cache é melhor. O overhead de chamadas recursivas do Merge Sort supera o custo teórico O(n²) quando n &lt; ~64. O(n²) com constante pequena pode bater O(n log n) com constante grande.</div>
+        <div class="qo" onclick="quiz(this)">C) Porque Merge Sort não funciona em subarrays</div>
+        <div class="qo" onclick="quiz(this)">D) Para economizar memória nos subarrays</div>
       </div>
     </div>
   </div>
@@ -3415,10 +3415,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Merge Sort garante O(n log n) no pior caso, mas Quick Sort é geralmente mais rápido na prática. Por quê?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Quick Sort tem complexidade O(n) no caso médio</div>
-        <div class="qo" onclick="quiz(this,true)">B) Quick Sort opera in-place com melhor localidade de cache — os acessos dentro das partições são sequenciais, e não há cópia para array auxiliar como no Merge Sort</div>
-        <div class="qo" onclick="quiz(this,false)">C) Merge Sort usa O(n²) de espaço extra</div>
-        <div class="qo" onclick="quiz(this,false)">D) Quick Sort é estável, reduzindo trocas desnecessárias</div>
+        <div class="qo" onclick="quiz(this)">A) Quick Sort opera in-place com melhor localidade de cache — os acessos dentro das partições são sequenciais, e não há cópia para array auxiliar como no Merge Sort</div>
+        <div class="qo" onclick="quiz(this)">B) Quick Sort tem complexidade O(n) no caso médio</div>
+        <div class="qo" onclick="quiz(this)">C) Merge Sort usa O(n²) de espaço extra</div>
+        <div class="qo" onclick="quiz(this)">D) Quick Sort é estável, reduzindo trocas desnecessárias</div>
       </div>
     </div>
   </div>
@@ -3575,10 +3575,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Em qual situação BFS garante o caminho mais curto mas DFS não?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Quando o grafo tem pesos positivos</div>
-        <div class="qo" onclick="quiz(this,true)">B) Em grafos não-ponderados (pesos uniformes) — BFS expande por nível, o primeiro caminho encontrado tem garantidamente o menor número de arestas</div>
-        <div class="qo" onclick="quiz(this,false)">C) Quando o grafo tem ciclos</div>
-        <div class="qo" onclick="quiz(this,false)">D) Sempre — DFS nunca encontra caminhos mínimos</div>
+        <div class="qo" onclick="quiz(this)">A) Quando o grafo tem pesos positivos</div>
+        <div class="qo" onclick="quiz(this)">B) Quando o grafo tem ciclos</div>
+        <div class="qo" onclick="quiz(this)">C) Em grafos não-ponderados (pesos uniformes) — BFS expande por nível, o primeiro caminho encontrado tem garantidamente o menor número de arestas</div>
+        <div class="qo" onclick="quiz(this)">D) Sempre — DFS nunca encontra caminhos mínimos</div>
       </div>
     </div>
   </div>
@@ -3655,10 +3655,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Por que Dijkstra não funciona com arestas de peso negativo?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) A PriorityQueue não suporta valores negativos</div>
-        <div class="qo" onclick="quiz(this,true)">B) A invariante assume que ao finalizar um vértice sua distância é definitivamente mínima. Arestas negativas podem criar caminho mais curto passando por vértice já finalizado, violando essa garantia</div>
-        <div class="qo" onclick="quiz(this,false)">C) O algoritmo entra em loop infinito</div>
-        <div class="qo" onclick="quiz(this,false)">D) Dijkstra não funciona em grafos dirigidos</div>
+        <div class="qo" onclick="quiz(this)">A) A PriorityQueue não suporta valores negativos</div>
+        <div class="qo" onclick="quiz(this)">B) O algoritmo entra em loop infinito</div>
+        <div class="qo" onclick="quiz(this)">C) Dijkstra não funciona em grafos dirigidos</div>
+        <div class="qo" onclick="quiz(this)">D) A invariante assume que ao finalizar um vértice sua distância é definitivamente mínima. Arestas negativas podem criar caminho mais curto passando por vértice já finalizado, violando essa garantia</div>
       </div>
     </div>
   </div>
@@ -3717,10 +3717,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Por que Merge Sort é D&amp;C e não Programação Dinâmica, mesmo sendo recursivo?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Porque usa array auxiliar O(n)</div>
-        <div class="qo" onclick="quiz(this,true)">B) Os subproblemas são disjuntos — a metade esquerda e a direita do array nunca se sobrepõem. Nenhum subproblema é resolvido mais de uma vez</div>
-        <div class="qo" onclick="quiz(this,false)">C) Porque tem complexidade O(n log n)</div>
-        <div class="qo" onclick="quiz(this,false)">D) Porque não usa memoização</div>
+        <div class="qo" onclick="quiz(this)">A) Porque usa array auxiliar O(n)</div>
+        <div class="qo" onclick="quiz(this)">B) Os subproblemas são disjuntos — a metade esquerda e a direita do array nunca se sobrepõem. Nenhum subproblema é resolvido mais de uma vez</div>
+        <div class="qo" onclick="quiz(this)">C) Porque tem complexidade O(n log n)</div>
+        <div class="qo" onclick="quiz(this)">D) Porque não usa memoização</div>
       </div>
     </div>
   </div>
@@ -3795,10 +3795,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">A mochila 0/1 tem complexidade O(n·W). Por que isso é pseudo-polinomial e não polinomial?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Porque a tabela dp é bidimensional</div>
-        <div class="qo" onclick="quiz(this,true)">B) W é parte da entrada, e o algoritmo cresce linearmente em W. Se W = 2³⁰, a tabela tem ~10⁹ células — polinomial em W (o valor), mas exponencial no tamanho da entrada em bits (log W)</div>
-        <div class="qo" onclick="quiz(this,false)">C) Porque o backtracking custa O(n·W) adicional</div>
-        <div class="qo" onclick="quiz(this,false)">D) Porque dp[i][w] depende de todos os dp[i-1][*]</div>
+        <div class="qo" onclick="quiz(this)">A) W é parte da entrada, e o algoritmo cresce linearmente em W. Se W = 2³⁰, a tabela tem ~10⁹ células — polinomial em W (o valor), mas exponencial no tamanho da entrada em bits (log W)</div>
+        <div class="qo" onclick="quiz(this)">B) Porque a tabela dp é bidimensional</div>
+        <div class="qo" onclick="quiz(this)">C) Porque o backtracking custa O(n·W) adicional</div>
+        <div class="qo" onclick="quiz(this)">D) Porque dp[i][w] depende de todos os dp[i-1][*]</div>
       </div>
     </div>
   </div>
@@ -3891,10 +3891,10 @@ deque.addLast(<span class="num">2</span>);         <span class="cm">// O(1) amor
     <div class="qc">
       <div class="qq">Por que o guloso falha em {1,3,4} e troco=6 mas funciona em {1,5,10,25}?</div>
       <div class="qopts">
-        <div class="qo" onclick="quiz(this,false)">A) Porque o guloso nunca funciona com moedas não-binárias</div>
-        <div class="qo" onclick="quiz(this,true)">B) O sistema {1,3,4} não tem a propriedade gulosa — escolher 4 fecha o caminho para 3+3. O sistema {1,5,10,25} tem estrutura onde cada denominação é ≤ 2× a anterior, garantindo que a escolha gulosa não prejudica as seguintes</div>
-        <div class="qo" onclick="quiz(this,false)">C) O guloso só funciona com valores até 25</div>
-        <div class="qo" onclick="quiz(this,false)">D) O guloso retorna 3 moedas para {1,3,4} e troco=6, que é de fato ótimo</div>
+        <div class="qo" onclick="quiz(this)">A) Porque o guloso nunca funciona com moedas não-binárias</div>
+        <div class="qo" onclick="quiz(this)">B) O sistema {1,3,4} não tem a propriedade gulosa — escolher 4 fecha o caminho para 3+3. O sistema {1,5,10,25} tem estrutura onde cada denominação é ≤ 2× a anterior, garantindo que a escolha gulosa não prejudica as seguintes</div>
+        <div class="qo" onclick="quiz(this)">C) O guloso só funciona com valores até 25</div>
+        <div class="qo" onclick="quiz(this)">D) O guloso retorna 3 moedas para {1,3,4} e troco=6, que é de fato ótimo</div>
       </div>
     </div>
   </div>
@@ -4100,25 +4100,18 @@ let educationSignalTimer = null;
 
 /* ── XP SYSTEM ── */
 let xpTotal = 0;
-const xpEarned = new Set();
 
-/* O servidor decide quanto cada atividade vale; devolve o XP ganho agora (0 se já concedido). */
-async function awardXP(label, topicId = getActivePageId()) {
-  if (!topicId || topicId === 'home') return 0;
-  if (xpEarned.has(label)) return 0;
-
-  const result = await AedApi.awardXp(topicId, label);
+/* O servidor corrige a resposta e decide o XP; devolve null se não foi possível avaliar. */
+async function submitReadingAnswer(eventKey, answer) {
+  const result = await AedApi.awardXp(getActivePageId(), eventKey, answer);
   if (!result) {
-    showSyncToast('Não foi possível salvar o XP agora. Verifique sua conexão.');
-    return 0;
+    showSyncToast('Não foi possível corrigir a resposta agora. Tente novamente.');
+    return null;
   }
 
   if (result.progress) applyProgress(result.progress);
-  if (result.awarded > 0) {
-    showXPToast('+' + result.awarded + ' XP');
-    return result.awarded;
-  }
-  return 0;
+  if (result.awarded > 0) showXPToast('+' + result.awarded + ' XP');
+  return result;
 }
 
 function showXPToast(msg) {
@@ -4299,8 +4292,6 @@ function applyProgress(progress, options = {}) {
   xpTotal = serverProgress.totalXp || 0;
   visitedTopics.clear();
   Object.keys(serverProgress.topics || {}).forEach(id => visitedTopics.add(id));
-  xpEarned.clear();
-  (serverProgress.earnedEventKeys || []).forEach(key => xpEarned.add(key));
   updateProgress();
   updateIconStates();
   renderDashboard();
@@ -5588,26 +5579,26 @@ function toggleNav(el){
   const ch=el.nextElementSibling;if(ch&&ch.classList.contains('nch'))ch.classList.toggle('open');
 }
 
-async function quiz(el,correct){
-  const opts=el.parentElement.querySelectorAll('.qo');
+async function quiz(el,eventKey=getQuizEventKey(el)){
+  const opts=Array.from(el.parentElement.querySelectorAll('.qo'));
   opts.forEach(o=>{o.style.pointerEvents='none';o.classList.remove('correct','wrong');});
-  el.classList.add(correct?'correct':'wrong');
-  if(correct) await awardXP(getQuizEventKey(el));
+  const result=await submitReadingAnswer(eventKey,String.fromCharCode(65+opts.indexOf(el)));
+  if(result) el.classList.add(result.correct?'correct':'wrong');
+  else opts.forEach(o=>{o.style.pointerEvents='';});
+  return result;
 }
 
-async function quizXP(el,correct,qid,feedback){
-  const opts=el.parentElement.querySelectorAll('.qo');
-  opts.forEach(o=>{o.style.pointerEvents='none';o.classList.remove('correct','wrong');});
-  el.classList.add(correct?'correct':'wrong');
+async function quizXP(el,qid){
+  const result=await quiz(el,'quiz_'+qid);
+  if(!result) return;
   const fb=document.getElementById(qid+'-feedback');
   const xpEl=document.getElementById(qid+'-xp');
-  if(correct){
-    const earned=await awardXP('quiz_'+qid);
-    if(xpEl)xpEl.textContent=earned?'+'+earned+' XP ✓':'já ganho';
+  if(result.correct){
+    if(xpEl)xpEl.textContent=result.awarded?'+'+result.awarded+' XP ✓':'já ganho';
     if(fb){fb.style.display='block';fb.style.background='#1a2e1a';fb.style.border='1px solid #2d4a2d';fb.style.color='var(--green)';fb.innerHTML='✓ Correto! '+el.textContent;}
     updateIconStates();
   } else {
-    if(fb&&feedback){fb.style.display='block';fb.style.background='#2e1a1a';fb.style.border='1px solid #4a2d2d';fb.style.color='var(--coral)';fb.innerHTML='✗ '+feedback;}
+    if(fb&&result.feedback){fb.style.display='block';fb.style.background='#2e1a1a';fb.style.border='1px solid #4a2d2d';fb.style.color='var(--coral)';fb.innerHTML='✗ '+escapeHtml(result.feedback);}
   }
 }
 
@@ -5664,7 +5655,7 @@ const TAD_CODE_DEFAULT=`public class ContaBancaria {
     public double getSaldo() { return this.saldo; }
 }`;
 
-async function runTADChallenge(){
+function runTADChallenge(){
   const code=document.getElementById('tad-code-editor').value;
   const results=[];
   let allPass=true;
@@ -5677,37 +5668,23 @@ async function runTADChallenge(){
   const isDefault=code.trim()===TAD_CODE_DEFAULT.trim();
 
   if(isDefault){
-    renderTestResults([{name:'Nenhum código escrito',pass:false,detail:'Implemente o corpo do método sacar() antes de executar.'}]);
+    renderTestResults([{name:'Nenhum código escrito',pass:false,detail:'Implemente o corpo do método sacar() antes de conferir.'}]);
     return;
   }
 
   // test 1: saque válido
-  const t1={name:'sacar(50) com saldo=100 → saldo deve ser 50',pass:hasSaldoCheck&&hasSubtract,detail:hasSaldoCheck&&hasSubtract?'✓ Desconto correto do saldo':'✗ O saldo não está sendo subtraído corretamente. Use: this.saldo -= valor'};
+  const t1={name:'Desconta o valor do saldo',pass:hasSaldoCheck&&hasSubtract,detail:hasSaldoCheck&&hasSubtract?'✓ Desconto correto do saldo':'✗ O saldo não está sendo subtraído corretamente. Use: this.saldo -= valor'};
   results.push(t1);if(!t1.pass)allPass=false;
 
   // test 2: saque negativo lança exceção
-  const t2={name:'sacar(-10) → deve lançar IllegalArgumentException',pass:hasValorCheck&&hasThrow,detail:hasValorCheck&&hasThrow?'✓ Validação de valor negativo presente':'✗ Faltou verificar se valor <= 0 e lançar exceção'};
+  const t2={name:'Recusa valor zero ou negativo',pass:hasValorCheck&&hasThrow,detail:hasValorCheck&&hasThrow?'✓ Validação de valor negativo presente':'✗ Faltou verificar se valor <= 0 e lançar exceção'};
   results.push(t2);if(!t2.pass)allPass=false;
 
   // test 3: saque maior que saldo lança exceção
-  const t3={name:'sacar(200) com saldo=100 → deve lançar IllegalArgumentException',pass:hasSaldoCheck&&hasThrow,detail:hasSaldoCheck&&hasThrow?'✓ Proteção contra saldo negativo presente':'✗ Faltou verificar se saldo >= valor e lançar exceção'};
+  const t3={name:'Recusa saque maior que o saldo',pass:hasSaldoCheck&&hasThrow,detail:hasSaldoCheck&&hasThrow?'✓ Proteção contra saldo negativo presente':'✗ Faltou verificar se saldo >= valor e lançar exceção'};
   results.push(t3);if(!t3.pass)allPass=false;
 
   renderTestResults(results,allPass);
-  if(allPass){
-    const earned=await awardXP('code_tad','tad');
-    if(earned){
-      document.getElementById('tad-code-xp').textContent='🚀 +'+earned+' XP!';
-      updateIconStates();
-      setTimeout(()=>{
-        const el=document.getElementById('tad-test-results');
-        const banner=document.createElement('div');
-        banner.style.cssText='margin-top:14px;padding:14px 18px;background:#0f2a0f;border:1px solid #2d4a2d;border-radius:var(--r-md);font-size:13px;color:var(--green);text-align:center;font-weight:500';
-        banner.innerHTML='🎉 Todos os testes passaram! +'+earned+' XP adicionado à sua conta.';
-        el.appendChild(banner);
-      },200);
-    }
-  }
 }
 
 function renderTestResults(tests,allPass){
@@ -5721,7 +5698,7 @@ function renderTestResults(tests,allPass){
         <div style="font-size:11px;color:var(--text2)">${t.detail}</div>
       </div>
     </div>`).join('');
-  document.getElementById('tad-test-status').textContent=allPass?'✓ todos passaram':'✗ '+(tests.filter(t=>!t.pass).length)+' falhou/falharam';
+  document.getElementById('tad-test-status').textContent=allPass?'✓ tudo conferido':'✗ '+(tests.filter(t=>!t.pass).length)+' a revisar';
 }
 
 function tadShowHint(){

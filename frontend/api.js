@@ -264,10 +264,10 @@ const AedApi = (() => {
     });
   }
 
-  async function awardXp(topicId, reason) {
+  async function awardXp(topicId, reason, answer) {
     return json('/api/progress/xp', {
       method: 'POST',
-      body: JSON.stringify({ topicId, reason }),
+      body: JSON.stringify({ topicId, reason, answer }),
     });
   }
 

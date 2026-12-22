@@ -7,6 +7,7 @@ import com.aedstudio.dto.XpAwardRequest;
 import com.aedstudio.model.User;
 import com.aedstudio.repository.ExerciseAttemptRepository;
 import com.aedstudio.repository.UserRepository;
+import com.aedstudio.service.TopicCatalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -40,6 +41,7 @@ class EndToEndIntegrationTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired TopicCatalog topicCatalog;
     @Autowired UserRepository userRepository;
     @Autowired ExerciseAttemptRepository exerciseAttemptRepository;
 
@@ -100,7 +102,7 @@ class EndToEndIntegrationTest {
         mockMvc.perform(post("/api/learning/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"B\",\"timeSpentSeconds\":30}"))
+                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"" + correctAnswer("algoritmos-check") + "\",\"timeSpentSeconds\":30}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true))
                 .andExpect(jsonPath("$.awarded").value(35))
@@ -175,7 +177,7 @@ class EndToEndIntegrationTest {
         mockMvc.perform(post("/api/learning/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"B\",\"timeSpentSeconds\":12}"))
+                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"" + correctAnswer("algoritmos-check") + "\",\"timeSpentSeconds\":12}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.progress.topicStates.tad.state").value("AVAILABLE"));
 
@@ -195,11 +197,11 @@ class EndToEndIntegrationTest {
         completeTopic(token, "algoritmos-check");
         completeTopic(token, "tad-check");
         for (XpAwardRequest request : new XpAwardRequest[]{
-                new XpAwardRequest("algoritmos", "quiz_algoritmos_q1"),
-                new XpAwardRequest("algoritmos", "quiz_algoritmos_q2"),
-                new XpAwardRequest("algoritmos", "quiz_algoritmos_q3"),
-                new XpAwardRequest("tad", "quiz_tad-q1"),
-                new XpAwardRequest("notacao", "quiz_notacao_q1")}) {
+                correctQuiz("algoritmos", "quiz_algoritmos_q1"),
+                correctQuiz("algoritmos", "quiz_algoritmos_q2"),
+                correctQuiz("algoritmos", "quiz_algoritmos_q3"),
+                correctQuiz("tad", "quiz_tad-q1"),
+                correctQuiz("notacao", "quiz_notacao_q1")}) {
             mockMvc.perform(post("/api/progress/xp")
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -226,7 +228,7 @@ class EndToEndIntegrationTest {
         mockMvc.perform(post("/api/learning/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"B\",\"timeSpentSeconds\":18}"))
+                        .content("{\"exerciseId\":\"algoritmos-check\",\"answer\":\"" + correctAnswer("algoritmos-check") + "\",\"timeSpentSeconds\":18}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.progress.streakDays").value(7))
                 .andExpect(jsonPath("$.progress.badges[*].id", hasItem("streak-7")));
@@ -264,7 +266,12 @@ class EndToEndIntegrationTest {
                 .andExpect(jsonPath("$.topicId").value("algoritmos"))
                 .andExpect(jsonPath("$.type").value("TRACE_OUTPUT"))
                 .andReturn();
-        String generatedId = objectMapper.readTree(generated.getResponse().getContentAsString()).get("id").asText();
+        JsonNode exercise = objectMapper.readTree(generated.getResponse().getContentAsString());
+        String generatedId = exercise.get("id").asText();
+        int correctIndex = 0;
+        while (!exercise.get("options").get(correctIndex).asText().startsWith("A busca encontra")) correctIndex++;
+        char correctLetter = (char) ('A' + correctIndex);
+        char wrongLetter = (char) ('A' + (correctIndex + 1) % 4);
 
         mockMvc.perform(get("/api/learning/generated-exercises/history")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -274,7 +281,7 @@ class EndToEndIntegrationTest {
         mockMvc.perform(post("/api/learning/generated-exercises/" + generatedId + "/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"answer\":\"B\",\"timeSpentSeconds\":10}"))
+                        .content("{\"answer\":\"" + wrongLetter + "\",\"timeSpentSeconds\":10}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(false))
                 .andExpect(jsonPath("$.progress.topicsCompleted").value(0));
@@ -282,7 +289,7 @@ class EndToEndIntegrationTest {
         mockMvc.perform(post("/api/learning/generated-exercises/" + generatedId + "/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"answer\":\"A\",\"timeSpentSeconds\":14}"))
+                        .content("{\"answer\":\"" + correctLetter + "\",\"timeSpentSeconds\":14}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true))
                 .andExpect(jsonPath("$.progress.topics.algoritmos").value("COMPLETED"))
@@ -525,11 +532,20 @@ class EndToEndIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsString());
     }
 
+    private String correctAnswer(String exerciseId) {
+        return topicCatalog.exercise(exerciseId).orElseThrow().correctAnswer();
+    }
+
+    private XpAwardRequest correctQuiz(String topicId, String eventKey) {
+        return new XpAwardRequest(topicId, eventKey,
+                topicCatalog.readingActivity(topicId, eventKey).orElseThrow().correctAnswer());
+    }
+
     private void completeTopic(String token, String exerciseId) throws Exception {
         mockMvc.perform(post("/api/learning/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"exerciseId\":\"" + exerciseId + "\",\"answer\":\"B\",\"timeSpentSeconds\":12}"))
+                        .content("{\"exerciseId\":\"" + exerciseId + "\",\"answer\":\"" + correctAnswer(exerciseId) + "\",\"timeSpentSeconds\":12}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true));
     }

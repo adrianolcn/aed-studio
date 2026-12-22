@@ -31,6 +31,9 @@ public class CodeExecutionService {
             "Thread", "ClassLoader", "reflect", "Socket", "URL", "while(true)",
             "getenv", "getProperty", "getProperties", "ProcessHandle", "forName", "getClass", ".class");
 
+    // Compila em qualquer desafio, já que todos retornam int, mas não resolve nenhum.
+    static final String STARTER_CODE = "// Escreva sua solução aqui e troque o retorno abaixo.\nreturn 0;";
+
     private static final String EXECUTION_DISABLED =
             "A execução de código está desativada neste ambiente. O desafio e as dicas continuam disponíveis para estudo.";
     private static final String EXECUTION_UNAVAILABLE =
@@ -214,7 +217,7 @@ public class CodeExecutionService {
                 .signature(challenge.signature())
                 .returnType(challenge.returnType())
                 .examples(challenge.examples())
-                .starterCode(challenge.starterCode())
+                .starterCode(STARTER_CODE)
                 .expectedConcepts(challenge.expectedConcepts())
                 .conceptualHint(challenge.conceptualHint())
                 .structuralHint(challenge.structuralHint())
@@ -252,7 +255,6 @@ public class CodeExecutionService {
                     "public static int solve(int[] values, int target)",
                     "int",
                     List.of("solve([3, 7, 9], 7) -> 1", "solve([4, 5, 6], 2) -> -1"),
-                    "for (int i = 0; i < values.length; i++) {\n    if (values[i] == target) return i;\n}\nreturn -1;",
                     List.of("índice", "varredura linear", "caso ausente"),
                     "Busca linear compara elemento por elemento até encontrar a chave.",
                     "Use um for com índice; retorne imediatamente quando achar target e só retorne -1 depois do laço.",
@@ -273,7 +275,6 @@ public class CodeExecutionService {
                     "public static int solve(int[] values)",
                     "int",
                     List.of("solve([4, 8, 15]) -> 15", "solve([]) -> -1"),
-                    "if (values.length == 0) return -1;\nreturn values[values.length - 1];",
                     List.of("LIFO", "topo", "caso vazio"),
                     "Em pilha, o último valor inserido é o primeiro candidato a sair.",
                     "O topo está na última posição da sequência de pushes.",
@@ -294,7 +295,6 @@ public class CodeExecutionService {
                     "public static int solve(String input)",
                     "int",
                     List.of("solve(\"  pilha \") -> 5", "solve(null) -> 0"),
-                    "if (input == null) return 0;\nreturn input.trim().length();",
                     List.of("contrato", "entrada textual", "caso nulo"),
                     "O contrato do método define como tratar entradas especiais, inclusive null.",
                     "Faça a guarda de null antes de chamar métodos de String.",
@@ -315,7 +315,6 @@ public class CodeExecutionService {
                     "public static int solve(int n)",
                     "int",
                     List.of("solve(8) -> 3", "solve(1) -> 0"),
-                    "int steps = 0;\nwhile (n > 1) {\n    n = n / 2;\n    steps++;\n}\nreturn steps;",
                     List.of("logaritmo", "laço controlado", "complexidade"),
                     "Reduzir pela metade a cada passo é o comportamento típico de O(log n).",
                     "Use uma condição que avance n em direção a 1 para evitar laço infinito.",
@@ -336,7 +335,6 @@ public class CodeExecutionService {
                     "public static int solve(int[] values)",
                     "int",
                     List.of("solve([-1, 3, 0, 5]) -> 2"),
-                    "int count = 0;\nfor (int value : values) {\n    if (value > 0) count++;\n}\nreturn count;",
                     List.of("percurso", "estado acumulado", "condição"),
                     "Percorrer uma lista ligada é visitar um nó por vez mantendo um acumulador.",
                     "Inicie count em 0 e incremente apenas quando o valor for maior que zero.",
@@ -357,7 +355,6 @@ public class CodeExecutionService {
                     "public static int solve(int[] values)",
                     "int",
                     List.of("solve([10, 5, 12, 3]) -> 2"),
-                    "if (values.length == 0) return 0;\nint root = values[0];\nint count = 0;\nfor (int i = 1; i < values.length; i++) {\n    if (values[i] < root) count++;\n}\nreturn count;",
                     List.of("comparação com raiz", "ramo esquerdo", "invariante"),
                     "Na BST, chaves menores que a raiz seguem para a esquerda.",
                     "Guarde a raiz e conte apenas elementos posteriores menores que ela.",
@@ -378,7 +375,6 @@ public class CodeExecutionService {
                     "public static int solve(int[] values)",
                     "int",
                     List.of("solve([1, 6, 11]) -> 2"),
-                    "boolean[] seen = new boolean[5];\nint collisions = 0;\nfor (int value : values) {\n    int bucket = Math.abs(value) % 5;\n    if (seen[bucket]) collisions++;\n    seen[bucket] = true;\n}\nreturn collisions;",
                     List.of("função hash", "balde", "colisão"),
                     "Colisão acontece quando duas chaves apontam para o mesmo balde.",
                     "Use um vetor booleano de 5 posições para lembrar baldes ocupados.",
@@ -399,7 +395,6 @@ public class CodeExecutionService {
                     "public static int solve(String[] values)",
                     "int",
                     List.of("solve([\"A-B\", \"B-C\", \"C\"]) -> 2"),
-                    "int edges = 0;\nfor (String value : values) {\n    if (value != null && value.contains(\"-\")) edges++;\n}\nreturn edges;",
                     List.of("representação", "strings", "arestas"),
                     "Uma aresta pode ser representada por uma string origem-destino.",
                     "Conte apenas entradas não nulas que contenham o separador '-'.",
@@ -420,7 +415,6 @@ public class CodeExecutionService {
                     "public static int solve(int[] values)",
                     "int",
                     List.of("solve([1, 2, 3]) -> 6"),
-                    "int total = 0;\nfor (int value : values) {\n    total += value;\n}\nreturn total;",
                     List.of("percorrer estrutura", "acumular estado", "retornar resultado"),
                     "Use um acumulador para preservar o estado parcial do percurso.",
                     "Inicialize total em 0, some cada value e retorne total após o laço.",
@@ -673,7 +667,6 @@ public class CodeExecutionService {
             String methodDeclaration,
             String returnType,
             List<String> examples,
-            String starterCode,
             List<String> expectedConcepts,
             String conceptualHint,
             String structuralHint,

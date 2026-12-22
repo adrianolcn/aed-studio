@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class XpAwardResponse {
+    private Boolean correct;
+    private String feedback;
     private Integer awarded;
     private String eventKey;
     private Boolean alreadyEarned;
