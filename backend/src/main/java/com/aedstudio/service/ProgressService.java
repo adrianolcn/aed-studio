@@ -71,25 +71,28 @@ public class ProgressService {
 
     // ── Conceder XP (idempotente) ───────────────────────────────────
 
+    /** XP das atividades de leitura: o cliente informa qual atividade concluiu e o catálogo define o valor. */
     @Transactional
-    public int awardXp(User user, XpAwardRequest req) {
-        String eventKey = req.getReason();
+    public int awardReadingXp(User user, XpAwardRequest req) {
         validateTopic(req.getTopicId());
-        ensureTopicAvailable(user, req.getTopicId());
+        TopicCatalog.ReadingActivity activity = topicCatalog.readingActivity(req.getTopicId(), req.getReason())
+                .orElseThrow(() -> new InvalidTopicException("reason não cadastrado para o tópico: " + req.getReason()));
+        return awardXp(user, activity.topicId(), activity.eventKey(), activity.xp());
+    }
 
-        // Idempotência: se já ganhou este evento, retorna 0
-        if (xpEventRepository.existsByUserAndEventKey(user, eventKey)) {
-            log.debug("XP já concedido para user={} event={}", user.getId(), eventKey);
+    /** Uso interno: evento e valor precisam vir do servidor, nunca da requisição. */
+    @Transactional
+    public int awardXp(User user, String topicId, String eventKey, int amount) {
+        validateTopic(topicId);
+        ensureTopicAvailable(user, topicId);
+
+        if (!awardEventIfNew(user, eventKey, amount)) {
             return 0;
         }
 
-        if (!awardEventIfNew(user, eventKey, req.getAmount())) {
-            return 0;
-        }
-
-        log.info("XP concedido: user={} event={} amount={}", user.getId(), eventKey, req.getAmount());
+        log.info("XP concedido: user={} event={} amount={}", user.getId(), eventKey, amount);
         awardBadges(userRepository.findById(user.getId()).orElse(user));
-        return req.getAmount();
+        return amount;
     }
 
     @Transactional(readOnly = true)
@@ -759,12 +762,19 @@ public class ProgressService {
     }
 
     private String simulationXpEventKey(SimulationEventRequest req) {
+        if (!hasSimulator(req.getTopicId(), req.getSimulatorType())) return null;
         String milestone = req.getMilestone() == null ? "" : req.getMilestone().trim().toUpperCase(Locale.ROOT);
         String simulator = sanitizeKey(req.getSimulatorType());
         String topic = sanitizeKey(req.getTopicId());
         if ("FIRST_RUN".equals(milestone)) return "sim_" + simulator + "_" + topic + "_first_run";
         if ("CHALLENGE_COMPLETED".equals(milestone)) return "sim_" + simulator + "_" + topic + "_challenge";
         return null;
+    }
+
+    /** Só os simuladores do próprio tópico valem XP; outras interações ficam apenas no histórico. */
+    private boolean hasSimulator(String topicId, String simulatorType) {
+        return missionsForTopic(topicId).stream()
+                .anyMatch(mission -> mission.simulatorType().equals(normalizeAnswer(simulatorType)));
     }
 
     private int simulationXpAmount(SimulationEventRequest req) {

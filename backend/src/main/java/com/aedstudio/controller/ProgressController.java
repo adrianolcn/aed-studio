@@ -39,7 +39,7 @@ public class ProgressController {
     public ResponseEntity<XpAwardResponse> awardXp(
             @Valid @RequestBody XpAwardRequest request,
             @AuthenticationPrincipal User user) {
-        int awarded = progressService.awardXp(user, request);
+        int awarded = progressService.awardReadingXp(user, request);
         return ResponseEntity.ok(XpAwardResponse.builder()
                 .awarded(awarded)
                 .eventKey(request.getReason())

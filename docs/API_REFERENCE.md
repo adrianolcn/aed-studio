@@ -40,7 +40,23 @@ http://localhost:8080/swagger-ui/index.html
 |---|---|---|---|
 | `GET` | `/api/progress` | Sim | Estado consolidado de progresso |
 | `POST` | `/api/progress/visit` | Sim | Registra visita a tópico |
-| `POST` | `/api/progress/xp` | Sim | Concede XP idempotente |
+| `POST` | `/api/progress/xp` | Sim | Registra atividade de leitura concluída e concede o XP definido pelo servidor, uma única vez |
+
+`POST /api/progress/xp` recebe `topicId` e `reason`:
+
+```json
+{ "topicId": "arrays", "reason": "quiz_arrays_q1" }
+```
+
+O valor vem do catálogo do servidor (`TopicCatalog`) e volta em `awarded`; uma atividade já premiada responde `awarded: 0` e `alreadyEarned: true`. Um `reason` que não pertence ao tópico responde `422`.
+
+| `reason` | XP |
+|---|---|
+| `quiz_{topicId}_q{n}` | 5 |
+| `quiz_tad-q1` | 10 |
+| `code_tad` | 50 |
+
+O XP de exercícios, missões, simuladores e desafios de código é concedido pelos próprios endpoints dessas atividades.
 
 ## Aprendizagem
 
@@ -56,7 +72,7 @@ http://localhost:8080/swagger-ui/index.html
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| `POST` | `/api/simulations/events` | Sim | Registra evento educacional do simulador |
+| `POST` | `/api/simulations/events` | Sim | Registra evento educacional do simulador; só os simuladores do próprio tópico concedem XP |
 | `GET` | `/api/simulations/topics/{topicId}/missions` | Sim | Lista missões do simulador |
 | `POST` | `/api/simulations/missions/{missionId}/submit` | Sim | Valida missão e concede XP idempotente |
 

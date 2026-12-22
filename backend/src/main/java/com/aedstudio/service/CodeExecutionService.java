@@ -65,8 +65,7 @@ public class CodeExecutionService {
         SandboxResult result = executeInSandbox(challenge, request.getCode());
         int awarded = 0;
         if (result.accepted()) {
-            awarded = progressService.awardXp(user,
-                    new XpAwardRequest(challenge.topicId(), "code_" + challenge.id(), challenge.xp()));
+            awarded = progressService.awardXp(user, challenge.topicId(), "code_" + challenge.id(), challenge.xp());
             progressService.recordCodeSuccess(user, challenge.topicId(), challenge.id());
         }
 

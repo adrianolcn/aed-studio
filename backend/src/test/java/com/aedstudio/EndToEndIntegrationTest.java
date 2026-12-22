@@ -192,8 +192,14 @@ class EndToEndIntegrationTest {
     void levelAndXpBadgeFlow() throws Exception {
         String token = registerAndExtract("xpbadgeuser", "xpbadge@aedstudio.com").get("accessToken").asText();
 
-        for (int i = 1; i <= 10; i++) {
-            XpAwardRequest request = new XpAwardRequest("algoritmos", "practice_bonus_" + i, 10);
+        completeTopic(token, "algoritmos-check");
+        completeTopic(token, "tad-check");
+        for (XpAwardRequest request : new XpAwardRequest[]{
+                new XpAwardRequest("algoritmos", "quiz_algoritmos_q1"),
+                new XpAwardRequest("algoritmos", "quiz_algoritmos_q2"),
+                new XpAwardRequest("algoritmos", "quiz_algoritmos_q3"),
+                new XpAwardRequest("tad", "quiz_tad-q1"),
+                new XpAwardRequest("notacao", "quiz_notacao_q1")}) {
             mockMvc.perform(post("/api/progress/xp")
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
@@ -246,8 +252,8 @@ class EndToEndIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"topicId\":\"algoritmos\",\"simulatorType\":\"ARRAY\",\"action\":\"insert\",\"milestone\":\"FIRST_RUN\",\"stateSnapshot\":\"[3]\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.awarded").value(8))
-                .andExpect(jsonPath("$.progress.totalXp").value(8));
+                .andExpect(jsonPath("$.awarded").value(0))
+                .andExpect(jsonPath("$.progress.totalXp").value(0));
 
         MvcResult generated = mockMvc.perform(post("/api/learning/generated-exercises")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

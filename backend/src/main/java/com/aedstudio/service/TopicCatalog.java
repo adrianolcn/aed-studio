@@ -44,6 +44,15 @@ public class TopicCatalog {
             int xp
     ) {}
 
+    /** Atividade de leitura avaliada na própria página do tópico, com XP fixo e concedido uma única vez. */
+    public record ReadingActivity(
+            String eventKey,
+            String topicId,
+            int xp
+    ) {}
+
+    private static final int READING_QUIZ_XP = 5;
+
     private static final List<TrackDefinition> TRACKS = List.of(
             new TrackDefinition("fundamentos", "Fundamentos", "Base conceitual para raciocinar sobre algoritmos, abstração e análise.", 1),
             new TrackDefinition("lineares", "Estruturas Lineares", "Estruturas sequenciais, acesso, memória e operações fundamentais.", 2),
@@ -104,6 +113,33 @@ public class TopicCatalog {
     private static final Map<String, ExerciseDefinition> EXERCISE_BY_ID = EXERCISES.stream()
             .collect(Collectors.toUnmodifiableMap(ExerciseDefinition::id, Function.identity()));
 
+    // Cada entrada corresponde a uma atividade existente em frontend/aed-studio.html.
+    private static final Map<String, ReadingActivity> READING_ACTIVITIES = List.of(
+            quiz("algoritmos", 1), quiz("algoritmos", 2), quiz("algoritmos", 3),
+            new ReadingActivity("quiz_tad-q1", "tad", 10),
+            new ReadingActivity("code_tad", "tad", 50),
+            quiz("notacao", 1),
+            quiz("analise", 1),
+            quiz("arrays", 1),
+            quiz("pilhas", 1),
+            quiz("ll", 1),
+            quiz("bst", 1),
+            quiz("avl", 1),
+            quiz("heap", 1),
+            quiz("hash", 1),
+            quiz("sortbase", 1),
+            quiz("sort", 1),
+            quiz("grafos", 1),
+            quiz("dijkstra", 1),
+            quiz("dc", 1),
+            quiz("pd", 1),
+            quiz("guloso", 1)
+    ).stream().collect(Collectors.toUnmodifiableMap(ReadingActivity::eventKey, Function.identity()));
+
+    private static ReadingActivity quiz(String topicId, int number) {
+        return new ReadingActivity("quiz_" + topicId + "_q" + number, topicId, READING_QUIZ_XP);
+    }
+
     private static TopicDefinition topic(String id, String title, String description, String trackId,
                                          String path, int orderIndex, String... prerequisites) {
         return new TopicDefinition(id, title, description, trackId, path, orderIndex, List.of(prerequisites));
@@ -141,6 +177,12 @@ public class TopicCatalog {
 
     public Optional<ExerciseDefinition> exercise(String exerciseId) {
         return Optional.ofNullable(EXERCISE_BY_ID.get(exerciseId));
+    }
+
+    public Optional<ReadingActivity> readingActivity(String topicId, String eventKey) {
+        return Optional.ofNullable(eventKey)
+                .map(READING_ACTIVITIES::get)
+                .filter(activity -> activity.topicId().equals(topicId));
     }
 
     public int requiredExercisesForTopic(String topicId) {
