@@ -14,7 +14,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -22,6 +25,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AnalyticsService {
+
+    private static final int MAX_WEEKS = 26;
 
     private final ProgressService progressService;
     private final TopicCatalog topicCatalog;
@@ -210,6 +215,56 @@ public class AnalyticsService {
                     .build());
         }
         return history;
+    }
+
+    /** Últimas semanas, da mais antiga para a atual, incluindo as sem atividade. Semanas começam na segunda-feira. */
+    @Transactional(readOnly = true)
+    public List<WeeklyProgressDto> weekly(User user, int weeks) {
+        LocalDate currentWeek = weekOf(LocalDate.now());
+        Map<LocalDate, List<XpEvent>> xpEvents = byWeek(xpEventRepository.findByUser(user), XpEvent::getEarnedAt);
+        Map<LocalDate, List<ExerciseAttempt>> attempts =
+                byWeek(exerciseAttemptRepository.findByUser(user), ExerciseAttempt::getAttemptedAt);
+        Map<LocalDate, List<CodeSubmission>> submissions =
+                byWeek(codeSubmissionRepository.findByUser(user), CodeSubmission::getCreatedAt);
+        Map<LocalDate, List<SimulationEvent>> simulations =
+                byWeek(simulationEventRepository.findByUser(user), SimulationEvent::getCreatedAt);
+
+        List<WeeklyProgressDto> result = new ArrayList<>();
+        for (int weeksAgo = Math.max(1, Math.min(MAX_WEEKS, weeks)) - 1; weeksAgo >= 0; weeksAgo--) {
+            LocalDate week = currentWeek.minusWeeks(weeksAgo);
+            List<XpEvent> weekXp = xpEvents.getOrDefault(week, List.of());
+            List<ExerciseAttempt> weekAttempts = attempts.getOrDefault(week, List.of());
+            List<CodeSubmission> weekSubmissions = submissions.getOrDefault(week, List.of());
+            List<SimulationEvent> weekSimulations = simulations.getOrDefault(week, List.of());
+
+            Set<LocalDate> activeDays = new HashSet<>();
+            weekXp.forEach(event -> activeDays.add(event.getEarnedAt().toLocalDate()));
+            weekAttempts.forEach(attempt -> activeDays.add(attempt.getAttemptedAt().toLocalDate()));
+            weekSubmissions.forEach(submission -> activeDays.add(submission.getCreatedAt().toLocalDate()));
+            weekSimulations.forEach(simulation -> activeDays.add(simulation.getCreatedAt().toLocalDate()));
+
+            int correct = (int) weekAttempts.stream().filter(a -> Boolean.TRUE.equals(a.getCorrect())).count();
+            result.add(WeeklyProgressDto.builder()
+                    .weekStart(week)
+                    .xp(weekXp.stream().mapToInt(XpEvent::getAmount).sum())
+                    .activeDays(activeDays.size())
+                    .attempts(weekAttempts.size())
+                    .correctAttempts(correct)
+                    .accuracyPercent(weekAttempts.isEmpty() ? null : percent(correct, weekAttempts.size()))
+                    .codeSubmissions(weekSubmissions.size())
+                    .codeSuccesses((int) weekSubmissions.stream().filter(s -> "SUCCESS".equals(s.getStatus())).count())
+                    .simulatorInteractions(weekSimulations.size())
+                    .build());
+        }
+        return result;
+    }
+
+    private static LocalDate weekOf(LocalDate date) {
+        return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    private static <T> Map<LocalDate, List<T>> byWeek(List<T> items, Function<T, LocalDateTime> date) {
+        return items.stream().collect(Collectors.groupingBy(item -> weekOf(date.apply(item).toLocalDate())));
     }
 
     private String topicInsight(

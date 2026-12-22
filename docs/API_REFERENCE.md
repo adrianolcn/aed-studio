@@ -119,3 +119,4 @@ Resposta resumida:
 | `GET` | `/api/analytics/topics` | Sim | Métricas por tópico |
 | `GET` | `/api/analytics/trails` | Sim | Métricas por trilha |
 | `GET` | `/api/analytics/xp-history` | Sim | Série temporal de XP |
+| `GET` | `/api/analytics/weekly?weeks=8` | Sim | Evolução por semana (1 a 26), da mais antiga para a atual; `accuracyPercent` é nulo sem tentativas |

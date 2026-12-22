@@ -338,6 +338,10 @@ const AedApi = (() => {
     return json('/api/analytics/xp-history');
   }
 
+  async function getWeeklyProgress(weeks = 8) {
+    return json(`/api/analytics/weekly?weeks=${encodeURIComponent(weeks)}`);
+  }
+
   async function getCodeChallenges(topicId) {
     return json(`/api/code/topics/${encodeURIComponent(topicId)}/challenges`);
   }
@@ -403,6 +407,7 @@ const AedApi = (() => {
     getTopicAnalytics,
     getTrailAnalytics,
     getXpHistory,
+    getWeeklyProgress,
     getCodeChallenges,
     runCode,
     getCodeSubmissions,
