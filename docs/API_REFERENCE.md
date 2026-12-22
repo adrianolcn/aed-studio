@@ -40,21 +40,20 @@ http://localhost:8080/swagger-ui/index.html
 |---|---|---|---|
 | `GET` | `/api/progress` | Sim | Estado consolidado de progresso |
 | `POST` | `/api/progress/visit` | Sim | Registra visita a tópico |
-| `POST` | `/api/progress/xp` | Sim | Registra atividade de leitura concluída e concede o XP definido pelo servidor, uma única vez |
+| `POST` | `/api/progress/xp` | Sim | Corrige a resposta de um quiz de leitura e, no acerto, concede o XP definido pelo servidor, uma única vez |
 
-`POST /api/progress/xp` recebe `topicId` e `reason`:
+`POST /api/progress/xp` recebe `topicId`, `reason` e a letra escolhida em `answer`:
 
 ```json
-{ "topicId": "arrays", "reason": "quiz_arrays_q1" }
+{ "topicId": "arrays", "reason": "quiz_arrays_q1", "answer": "B" }
 ```
 
-O valor vem do catálogo do servidor (`TopicCatalog`) e volta em `awarded`; uma atividade já premiada responde `awarded: 0` e `alreadyEarned: true`. Um `reason` que não pertence ao tópico responde `422`.
+A correção e o valor vêm do catálogo do servidor (`TopicCatalog`) e voltam em `correct` e `awarded`; `feedback` traz uma explicação quando há uma para a alternativa errada. Uma atividade já premiada responde `awarded: 0` e `alreadyEarned: true`. Um `reason` que não pertence ao tópico responde `422`.
 
 | `reason` | XP |
 |---|---|
 | `quiz_{topicId}_q{n}` | 5 |
 | `quiz_tad-q1` | 10 |
-| `code_tad` | 50 |
 
 O XP de exercícios, missões, simuladores e desafios de código é concedido pelos próprios endpoints dessas atividades.
 

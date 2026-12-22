@@ -19,32 +19,65 @@ test('tela principal carrega o cliente central e exige autenticação', () => {
 test('progresso, visitas e XP da tela principal usam a API', () => {
   assert.match(appHtml, /AedApi\.getProgress\(\)/);
   assert.match(appHtml, /AedApi\.recordVisit\(pageId\)/);
-  assert.match(appHtml, /AedApi\.awardXp\(topicId, label\)/);
+  assert.match(appHtml, /AedApi\.awardXp\(getActivePageId\(\), eventKey, answer\)/);
   assert.match(appHtml, /serverProgress\.topicStates/);
   assert.match(appHtml, /state === 'LOCKED'/);
   assert.doesNotMatch(appHtml, /localStorage\.setItem\('aed_streak'/);
   assert.doesNotMatch(appHtml, /quiz_auto_'\+Date\.now/);
 });
 
-test('toda atividade de leitura da tela está no catálogo de XP do servidor', () => {
+test('todo quiz de leitura da tela é corrigido pelo catálogo do servidor', () => {
   const catalog = fs.readFileSync(
     path.join(root, '..', 'backend', 'src', 'main', 'java', 'com', 'aedstudio', 'service', 'TopicCatalog.java'), 'utf8');
   const server = [
-    ...[...catalog.matchAll(/quiz\("([\w-]+)", (\d+)\)/g)].map(m => `quiz_${m[1]}_q${m[2]}`),
+    ...[...catalog.matchAll(/quiz\("([\w-]+)", (\d+), "[A-D]"\)/g)].map(m => `quiz_${m[1]}_q${m[2]}`),
     ...[...catalog.matchAll(/new ReadingActivity\("([\w-]+)", "/g)].map(m => m[1]),
   ];
 
-  const screen = [...appHtml.matchAll(/awardXP\('([\w-]+)','[\w-]+'\)/g)].map(m => m[1]);
+  const screen = [];
   appHtml.split(/<div class="page(?: active)?" id="page-/).slice(1).forEach(page => {
     const topicId = page.slice(0, page.indexOf('"'));
     page.split('class="qc"').slice(1).forEach((quiz, index) => {
-      const named = /quizXP\(this,true,'([\w-]+)'/.exec(quiz);
-      screen.push(named ? `quiz_${named[1]}` : `quiz_${topicId}_q${index + 1}`);
+      const options = [...quiz.matchAll(/class="qo" onclick="(quiz\(this\)|quizXP\(this,'([\w-]+)'\))">([A-D])\)/g)];
+      assert.equal(options.map(m => m[3]).join(''), 'ABCD', `${topicId} ${index + 1}`);
+      screen.push(options[0][2] ? `quiz_${options[0][2]}` : `quiz_${topicId}_q${index + 1}`);
     });
   });
 
-  assert.ok(screen.length > 20);
+  assert.ok(screen.length >= 20);
   assert.deepEqual(screen.sort(), server.sort());
+});
+
+test('quiz mostra o resultado do servidor e libera nova tentativa se a correção falhar', async () => {
+  const source = name => new RegExp(`^async function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
+  const option = () => {
+    const classes = new Set();
+    return { style: {}, classes, classList: { add: c => classes.add(c), remove: (...cs) => cs.forEach(c => classes.delete(c)) } };
+  };
+  const options = [option(), option(), option()];
+  options.forEach(o => { o.parentElement = { querySelectorAll: () => options }; });
+  const sent = [];
+  let response = null;
+  const context = vm.createContext({
+    AedApi: { awardXp: async (...args) => { sent.push(args); return response; } },
+    getActivePageId: () => 'arrays', getQuizEventKey: () => 'quiz_arrays_q1',
+    showSyncToast() {}, showXPToast() {}, applyProgress() {},
+  });
+  vm.runInContext(['submitReadingAnswer', 'quiz'].map(source).join('\n'), context);
+
+  assert.equal(await context.quiz(options[1]), null);
+  assert.deepEqual(sent[0], ['arrays', 'quiz_arrays_q1', 'B']);
+  assert.ok(options.every(o => o.style.pointerEvents === '' && o.classes.size === 0));
+
+  response = { correct: false, awarded: 0 };
+  await context.quiz(options[2]);
+  assert.ok(options[2].classes.has('wrong'));
+  assert.equal(options[0].style.pointerEvents, 'none');
+
+  response = { correct: true, awarded: 5 };
+  await context.quiz(options[0]);
+  assert.ok(options[0].classes.has('correct'));
+  assert.ok(!options[2].classes.has('wrong'));
 });
 
 test('dashboard educacional e exercícios são renderizados a partir da API', () => {

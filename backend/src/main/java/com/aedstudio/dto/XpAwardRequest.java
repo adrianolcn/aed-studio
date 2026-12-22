@@ -15,4 +15,7 @@ public class XpAwardRequest {
 
     @NotBlank(message = "reason é obrigatório")
     private String reason;
+
+    @NotBlank(message = "answer é obrigatório")
+    private String answer;
 }

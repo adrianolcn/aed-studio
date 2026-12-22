@@ -1,6 +1,7 @@
 package com.aedstudio.controller;
 
 import com.aedstudio.dto.RegisterRequest;
+import com.aedstudio.service.TopicCatalog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +31,7 @@ class ApiErrorHandlingTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired TopicCatalog topicCatalog;
 
     private String token;
 
@@ -74,12 +76,12 @@ class ApiErrorHandlingTest {
     @Test
     @DisplayName("strongestTopics lista primeiro o maior acerto e, no empate, o mais praticado")
     void strongestTopicsOrder() throws Exception {
-        attempt("algoritmos-check", "B");
-        attempt("algoritmos-check", "A");
-        attempt("tad-check", "B");
-        attempt("notacao-check", "B");
-        attempt("notacao-check", "B");
-        attempt("analise-check", "A");
+        attempt("algoritmos-check", true);
+        attempt("algoritmos-check", false);
+        attempt("tad-check", true);
+        attempt("notacao-check", true);
+        attempt("notacao-check", true);
+        attempt("analise-check", false);
 
         mockMvc.perform(get("/api/analytics/overview").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
@@ -89,7 +91,9 @@ class ApiErrorHandlingTest {
                 .andExpect(jsonPath("$.strongestTopics[2].topicId").value("algoritmos"));
     }
 
-    private void attempt(String exerciseId, String answer) throws Exception {
+    private void attempt(String exerciseId, boolean correct) throws Exception {
+        String rightAnswer = topicCatalog.exercise(exerciseId).orElseThrow().correctAnswer();
+        String answer = correct ? rightAnswer : "A".equals(rightAnswer) ? "B" : "A";
         mockMvc.perform(post("/api/learning/attempts")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

@@ -432,7 +432,7 @@ Content-Type: application/json
 }
 ```
 
-**Registrar atividade de leitura (XP definido pelo servidor):**
+**Responder quiz de leitura (correção e XP definidos pelo servidor):**
 ```http
 POST /api/progress/xp
 Authorization: Bearer eyJhbGci...
@@ -440,11 +440,12 @@ Content-Type: application/json
 
 {
   "topicId": "arrays",
-  "reason": "quiz_arrays_q1"
+  "reason": "quiz_arrays_q1",
+  "answer": "B"
 }
 ```
 
-`reason` precisa ser uma atividade do catálogo do servidor para o tópico; o valor concedido volta em `awarded`.
+`reason` precisa ser uma atividade do catálogo do servidor para o tópico; a correção volta em `correct` e o valor concedido, em `awarded`.
 
 ---
 
@@ -480,8 +481,8 @@ const user = await AedApi.requireAuth();
 // Ao navegar para um tópico:
 AedApi.recordVisit('arrays');
 
-// Ao acertar um quiz:
-AedApi.awardXp('arrays', 'quiz_arrays_q1');
+// Ao responder um quiz:
+AedApi.awardXp('arrays', 'quiz_arrays_q1', 'B');
 
 // Sincronizar progresso ao carregar:
 const progress = await AedApi.getProgress();

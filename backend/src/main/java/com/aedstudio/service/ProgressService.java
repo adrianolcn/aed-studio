@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 /**
@@ -71,13 +72,25 @@ public class ProgressService {
 
     // ── Conceder XP (idempotente) ───────────────────────────────────
 
-    /** XP das atividades de leitura: o cliente informa qual atividade concluiu e o catálogo define o valor. */
+    /** Quizzes de leitura: o cliente envia a alternativa escolhida; a correção e o valor vêm do catálogo. */
     @Transactional
-    public int awardReadingXp(User user, XpAwardRequest req) {
+    public XpAwardResponse submitReadingAnswer(User user, XpAwardRequest req) {
         validateTopic(req.getTopicId());
+        ensureTopicAvailable(user, req.getTopicId());
         TopicCatalog.ReadingActivity activity = topicCatalog.readingActivity(req.getTopicId(), req.getReason())
                 .orElseThrow(() -> new InvalidTopicException("reason não cadastrado para o tópico: " + req.getReason()));
-        return awardXp(user, activity.topicId(), activity.eventKey(), activity.xp());
+
+        String answer = normalizeAnswer(req.getAnswer());
+        boolean correct = answer.equals(activity.correctAnswer());
+        int awarded = correct ? awardXp(user, activity.topicId(), activity.eventKey(), activity.xp()) : 0;
+        return XpAwardResponse.builder()
+                .correct(correct)
+                .feedback(activity.wrongFeedback().get(answer))
+                .awarded(awarded)
+                .eventKey(activity.eventKey())
+                .alreadyEarned(correct && awarded == 0)
+                .progress(getProgress(user))
+                .build();
     }
 
     /** Uso interno: evento e valor precisam vir do servidor, nunca da requisição. */
@@ -187,6 +200,10 @@ public class ProgressService {
         long sequence = generatedExerciseRepository.countByUserAndTopicId(user, req.getTopicId()) + 1;
         int difficulty = req.getDifficulty() == null ? 1 : Math.max(1, Math.min(3, req.getDifficulty()));
         GeneratedTemplate template = buildGeneratedTemplate(topic, sequence, difficulty);
+        // Pares como Verdadeiro/Falso mantêm a ordem natural.
+        ShuffledOptions options = template.options().size() > 2
+                ? ShuffledOptions.of(template.options(), template.correctAnswer(), ThreadLocalRandom.current())
+                : new ShuffledOptions(template.options(), template.correctAnswer());
         GeneratedExercise generated = GeneratedExercise.builder()
                 .user(user)
                 .generatedId("gen-" + user.getId() + "-" + topic.id() + "-" + sequence)
@@ -194,8 +211,8 @@ public class ProgressService {
                 .type(template.type())
                 .difficulty(difficulty)
                 .prompt(template.prompt())
-                .options(serializeOptions(template.options()))
-                .correctAnswer(template.correctAnswer())
+                .options(serializeOptions(options.options()))
+                .correctAnswer(options.correctAnswer())
                 .correctFeedback(template.correctFeedback())
                 .wrongFeedback(template.wrongFeedback())
                 .build();

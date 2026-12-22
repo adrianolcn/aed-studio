@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -44,10 +45,12 @@ public class TopicCatalog {
             int xp
     ) {}
 
-    /** Atividade de leitura avaliada na própria página do tópico, com XP fixo e concedido uma única vez. */
+    /** Quiz da página do tópico, corrigido aqui, com XP fixo e concedido uma única vez. */
     public record ReadingActivity(
             String eventKey,
             String topicId,
+            String correctAnswer,
+            Map<String, String> wrongFeedback,
             int xp
     ) {}
 
@@ -90,54 +93,65 @@ public class TopicCatalog {
     private static final Map<String, TopicDefinition> TOPIC_BY_ID = TOPICS.stream()
             .collect(Collectors.toUnmodifiableMap(TopicDefinition::id, Function.identity()));
 
-    private static final List<ExerciseDefinition> EXERCISES = TOPICS.stream()
-            .map(topic -> new ExerciseDefinition(
+    // Semente fixa: a consulta e a correção, em qualquer instância, precisam ver a mesma ordem.
+    private static final long OPTION_ORDER_SEED = 127L;
+
+    private static final List<ExerciseDefinition> EXERCISES = buildExercises();
+
+    private static List<ExerciseDefinition> buildExercises() {
+        Random random = new Random(OPTION_ORDER_SEED);
+        return TOPICS.stream().map(topic -> {
+            ShuffledOptions options = ShuffledOptions.of(List.of(
+                    "Memorizar nomes de classes sem analisar custo.",
+                    topic.description(),
+                    "Ignorar invariantes e focar somente em sintaxe.",
+                    "Escolher sempre a estrutura mais complexa disponível."
+            ), "B", random);
+            return new ExerciseDefinition(
                     topic.id() + "-check",
                     topic.id(),
                     "MULTIPLE_CHOICE",
                     "Qual afirmação melhor representa o objetivo deste tópico: " + topic.title() + "?",
-                    List.of(
-                            "Memorizar nomes de classes sem analisar custo.",
-                            topic.description(),
-                            "Ignorar invariantes e focar somente em sintaxe.",
-                            "Escolher sempre a estrutura mais complexa disponível."
-                    ),
-                    "B",
+                    options.options(),
+                    options.correctAnswer(),
                     "Correto: você identificou o foco conceitual do tópico.",
                     "Revise a ideia central: " + topic.description(),
                     true,
-                    10
-            ))
-            .toList();
+                    10);
+        }).toList();
+    }
 
     private static final Map<String, ExerciseDefinition> EXERCISE_BY_ID = EXERCISES.stream()
             .collect(Collectors.toUnmodifiableMap(ExerciseDefinition::id, Function.identity()));
 
-    // Cada entrada corresponde a uma atividade existente em frontend/aed-studio.html.
+    // Cada entrada corresponde a um quiz de frontend/aed-studio.html, com as alternativas na mesma ordem.
     private static final Map<String, ReadingActivity> READING_ACTIVITIES = List.of(
-            quiz("algoritmos", 1), quiz("algoritmos", 2), quiz("algoritmos", 3),
-            new ReadingActivity("quiz_tad-q1", "tad", 10),
-            new ReadingActivity("code_tad", "tad", 50),
-            quiz("notacao", 1),
-            quiz("analise", 1),
-            quiz("arrays", 1),
-            quiz("pilhas", 1),
-            quiz("ll", 1),
-            quiz("bst", 1),
-            quiz("avl", 1),
-            quiz("heap", 1),
-            quiz("hash", 1),
-            quiz("sortbase", 1),
-            quiz("sort", 1),
-            quiz("grafos", 1),
-            quiz("dijkstra", 1),
-            quiz("dc", 1),
-            quiz("pd", 1),
-            quiz("guloso", 1)
+            quiz("algoritmos", 1, "D"), quiz("algoritmos", 2, "A"), quiz("algoritmos", 3, "C"),
+            new ReadingActivity("quiz_tad-q1", "tad", "B", Map.of(
+                    "A", "Não exatamente. Performance é uma preocupação da implementação, não do TAD. Lembre-se da caixa preta: o objetivo do TAD é organização e isolamento, não velocidade bruta.",
+                    "C", "Incorreto. O TAD não elimina a necessidade de algoritmos de ordenação — ele é um conceito de encapsulamento. A ordenação de dados dentro da estrutura ainda é necessária quando aplicável.",
+                    "D", "Não é isso. O TAD não gerencia memória automaticamente. O uso de memória depende da implementação concreta escolhida — um detalhe interno que o TAD deliberadamente esconde."
+            ), 10),
+            quiz("notacao", 1, "C"),
+            quiz("analise", 1, "D"),
+            quiz("arrays", 1, "A"),
+            quiz("pilhas", 1, "C"),
+            quiz("ll", 1, "B"),
+            quiz("bst", 1, "D"),
+            quiz("avl", 1, "A"),
+            quiz("heap", 1, "C"),
+            quiz("hash", 1, "D"),
+            quiz("sortbase", 1, "B"),
+            quiz("sort", 1, "A"),
+            quiz("grafos", 1, "C"),
+            quiz("dijkstra", 1, "D"),
+            quiz("dc", 1, "B"),
+            quiz("pd", 1, "A"),
+            quiz("guloso", 1, "B")
     ).stream().collect(Collectors.toUnmodifiableMap(ReadingActivity::eventKey, Function.identity()));
 
-    private static ReadingActivity quiz(String topicId, int number) {
-        return new ReadingActivity("quiz_" + topicId + "_q" + number, topicId, READING_QUIZ_XP);
+    private static ReadingActivity quiz(String topicId, int number, String correctAnswer) {
+        return new ReadingActivity("quiz_" + topicId + "_q" + number, topicId, correctAnswer, Map.of(), READING_QUIZ_XP);
     }
 
     private static TopicDefinition topic(String id, String title, String description, String trackId,
