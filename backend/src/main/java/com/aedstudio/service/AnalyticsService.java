@@ -46,8 +46,9 @@ public class AnalyticsService {
 
         List<TopicAnalyticsDto> strongest = topics.stream()
                 .filter(t -> t.getAttempts() > 0)
-                .sorted(Comparator.comparing(TopicAnalyticsDto::getAccuracyPercent).reversed()
-                        .thenComparing(TopicAnalyticsDto::getAttempts).reversed())
+                .sorted(Comparator.comparing(TopicAnalyticsDto::getAccuracyPercent)
+                        .thenComparing(TopicAnalyticsDto::getAttempts)
+                        .reversed())
                 .limit(3)
                 .toList();
 
