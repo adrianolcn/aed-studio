@@ -61,7 +61,6 @@ jobs:
     name: e2e / playwright
     # Playwright so instala navegadores em versoes do Ubuntu que ele conhece; ubuntu-latest muda sem aviso.
     runs-on: ubuntu-24.04
-    needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
