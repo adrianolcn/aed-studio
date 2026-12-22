@@ -396,6 +396,7 @@ O front envia apenas o corpo do método. O back-end monta a classe de teste, val
 | `GET` | `/topics` | ✓ | Métricas por tópico, tendência, risco, abandono e insight derivado dos dados |
 | `GET` | `/trails` | ✓ | Métricas por trilha |
 | `GET` | `/xp-history` | ✓ | Série temporal diária de XP e acumulado |
+| `GET` | `/weekly?weeks=8` | ✓ | Evolução por semana: XP, dias ativos, exercícios, código e simuladores |
 
 ### Exemplos
 

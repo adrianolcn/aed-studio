@@ -28,7 +28,6 @@ Este roadmap organiza evoluções futuras sem perder a coerência arquitetural d
 - Curva de retenção por tópico.
 - Detecção de esquecimento por intervalo de estudo.
 - Recomendações com pesos ajustáveis.
-- Painel de evolução por semana.
 
 ### 4. Área de Professor
 

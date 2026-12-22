@@ -88,4 +88,6 @@ test('fluxo completo: login, dashboard, recomendação, simulador, código, prog
 
   await openTopic(page, 'home', 'algoritmos/estrutura-de-dados/inicio');
   await expect(page.locator('#dash-progress')).toContainText(/%/);
+  await expect(page.locator('#weekly-progress .week-col')).toHaveCount(8);
+  await expect(page.locator('#weekly-progress .week-col').last()).toContainText(/[1-9]\d* XP/);
 });

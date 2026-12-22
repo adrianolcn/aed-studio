@@ -219,6 +219,32 @@ test('interface não expõe status técnico de API para o aluno', () => {
   assert.doesNotMatch(appHtml, /\.shell\.app-loading\s*\{[^}]*pointer-events:\s*none/s);
 });
 
+test('evolução por semana mostra XP, semana sem prática e tabela equivalente', () => {
+  assert.match(appHtml, /id="weekly-progress"/);
+  assert.match(appHtml, /AedApi\.getWeeklyProgress\(\)/);
+  const source = name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
+  const context = vm.createContext({});
+  vm.runInContext(['countLabel', 'renderWeeklyProgress'].map(source).join('\n'), context);
+  const week = (weekStart, data = {}) => ({
+    weekStart, xp: 0, activeDays: 0, attempts: 0, correctAttempts: 0, accuracyPercent: null,
+    codeSubmissions: 0, codeSuccesses: 0, simulatorInteractions: 0, ...data,
+  });
+
+  const html = context.renderWeeklyProgress([
+    week('2026-11-30', { xp: 80, activeDays: 2, attempts: 4, correctAttempts: 3, accuracyPercent: 75 }),
+    week('2026-12-07'),
+    week('2026-12-14', { xp: 20, activeDays: 1, codeSubmissions: 2, codeSuccesses: 1 }),
+  ]);
+  assert.match(html, /Esta semana: 20 XP em 1 dia de estudo\. Semana anterior: 0 XP em 0 dias\./);
+  assert.equal(html.match(/class="week-col"/g).length, 3);
+  assert.equal(html.match(/<tr><th scope="row">/g).length, 3);
+  assert.match(html, /Semana de 30\/11: 80 XP, 2 dias de estudo, 4 respostas · 75% de acerto/);
+  assert.match(html, /Semana de 07\/12: 0 XP, 0 dias de estudo, 0 respostas · sem exercícios/);
+  assert.doesNotMatch(html, /null|undefined|NaN/);
+
+  assert.match(context.renderWeeklyProgress([week('2026-12-14')]), /Nenhuma atividade/);
+});
+
 test('health público e base configurável existem no cliente central', () => {
   assert.match(apiJs, /function resolveInitialBase\(\)/);
   assert.match(apiJs, /localStorage\.getItem\(API_BASE_KEY\)/);
