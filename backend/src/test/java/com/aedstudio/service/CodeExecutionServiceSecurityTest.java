@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("CodeExecutionService - política do sandbox")
 class CodeExecutionServiceSecurityTest {
 
-    private final CodeExecutionService service = new CodeExecutionService(null, null, null, null);
+    private final CodeExecutionService service = new CodeExecutionService(null, null, null, null, null);
 
     @ParameterizedTest
     @ValueSource(strings = {
