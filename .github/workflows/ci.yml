@@ -78,6 +78,12 @@ jobs:
         run: npm ci
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+      # Baixa e compila antes, para o limite do Playwright medir so a subida do servidor.
+      - name: Prepare backend
+        working-directory: backend
+        run: mvn -B -ntp test-compile spring-boot:help
+        env:
+          MAVEN_OPTS: -Daether.connector.requestTimeout=30000
       - name: Run E2E browser flow
         env:
           CODE_SANDBOX_MODE: local
