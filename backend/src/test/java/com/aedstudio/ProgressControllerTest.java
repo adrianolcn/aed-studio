@@ -267,7 +267,7 @@ class ProgressControllerTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"topicId\":\"arrays\",\"simulatorType\":\"" + simulatorType
-                                + "\",\"action\":\"insert\",\"milestone\":\"FIRST_RUN\"}"))
+                                + "\",\"action\":\"insert\",\"milestone\":\"FIRST_RUN\",\"stateSnapshot\":\"{\\\"values\\\":[3],\\\"edges\\\":[]}\",\"operations\":[{\"action\":\"insert\",\"value\":3}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventId").isNumber())
                 .andExpect(jsonPath("$.awarded").value(awarded));

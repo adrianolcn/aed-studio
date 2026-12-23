@@ -325,7 +325,8 @@ class EndToEndIntegrationTest {
         mockMvc.perform(post("/api/simulations/missions/arrays-map-3/submit")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"stateSnapshot\":\"{\\\"values\\\":[3,6,9],\\\"edges\\\":[]}\"}"))
+                        .content("{\"stateSnapshot\":\"{\\\"values\\\":[3,6,9],\\\"edges\\\":[]}\",\"operations\":["
+                                + "{\"action\":\"insert\",\"value\":3},{\"action\":\"insert\",\"value\":6},{\"action\":\"insert\",\"value\":9}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.completed").value(true))
                 .andExpect(jsonPath("$.awarded").value(18));

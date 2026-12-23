@@ -495,9 +495,11 @@ const recommendations = await AedApi.getRecommendations();
 const analytics = await AedApi.getAnalyticsOverview();
 
 // Simuladores e exercícios dinâmicos:
-await AedApi.recordSimulationEvent('arrays', 'ARRAY', 'insert', 'FIRST_RUN', '[3]');
+await AedApi.recordSimulationEvent('arrays', 'ARRAY', 'insert', 'FIRST_RUN',
+  '{"values":[3],"edges":[]}', [{ action: 'insert', value: 3 }]);
 const missions = await AedApi.getSimulatorMissions('arrays');
-await AedApi.submitSimulatorMission(missions[0].id, '{"values":[3,6,9],"edges":[]}');
+await AedApi.submitSimulatorMission(missions[0].id, '{"values":[3,6,9],"edges":[]}',
+  [3, 6, 9].map(value => ({ action: 'insert', value })));
 const generated = await AedApi.generateExercise('arrays', 1);
 await AedApi.submitGeneratedExercise(generated.id, 'A', 18);
 

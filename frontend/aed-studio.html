@@ -5159,7 +5159,7 @@ function getSimulatorState(config) {
       values: config.type === 'GRAPH' ? [1,2,3] : [],
       edges: config.type === 'GRAPH' ? [[1,2],[2,3]] : [],
       highlight: null,
-      ops: 0,
+      operations: [],
       firstSynced: false,
       challengeSynced: false,
       log: 'Estado inicial pronto para exploração.',
@@ -5185,7 +5185,7 @@ function renderSimulatorInstance(host, config) {
     <div class="mission-list" data-mission-list>Carregando missões...</div>`;
   host.querySelectorAll('[data-sim-action]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const value = Number(host.querySelector('.sim-value')?.value || 0);
+      const value = simulatorValue(host.querySelector('.sim-value')?.value);
       runSimulatorAction(config, state, btn.dataset.simAction, value);
       syncSimulationMilestone(config, state, btn.dataset.simAction);
       renderSimulatorInstance(host, config);
@@ -5194,12 +5194,18 @@ function renderSimulatorInstance(host, config) {
   loadSimulatorMissions(host, config, state);
 }
 
+// O servidor refaz as operações com números inteiros.
+function simulatorValue(raw) {
+  return Math.max(-1000000, Math.min(1000000, Math.trunc(Number(raw) || 0)));
+}
+
 function nextSimValue(state) {
   return ((state.values?.length || 0) + 1) * 3;
 }
 
 function runSimulatorAction(config, state, action, value) {
-  state.ops += action === 'reset' ? 0 : 1;
+  if (action === 'reset') state.operations = [];
+  else state.operations.push({ action, value });
   state.highlight = value;
   if (config.type === 'ARRAY') runSequenceAction(state, action, value, 'Array');
   else if (config.type === 'STACK') runStackAction(state, action, value);
@@ -5255,8 +5261,8 @@ function runGraphAction(state, action, value) {
   if (action === 'insert' && !state.values.includes(value)) {
     const previous = state.values.at(-1);
     state.values.push(value);
-    if (previous) state.edges.push([previous, value]);
-    state.log = `Nó ${value} inserido${previous ? ' e conectado ao nó ' + previous : ''}.`;
+    if (previous !== undefined) state.edges.push([previous, value]);
+    state.log = `Nó ${value} inserido${previous !== undefined ? ' e conectado ao nó ' + previous : ''}.`;
   }
   if (action === 'remove') { state.values = state.values.filter(v => v !== value); state.edges = state.edges.filter(e => !e.includes(value)); state.log = `Nó ${value} removido com suas arestas.`; }
   if (action === 'search') { state.log = state.values.includes(value) ? `Nó ${value} encontrado.` : `Nó ${value} não encontrado.`; }
@@ -5295,16 +5301,18 @@ function renderGraphStage(state) {
 
 async function syncSimulationMilestone(config, state, action) {
   const snapshot = simulatorSnapshot(state);
+  const operations = [...state.operations];
   if (!state.firstSynced && action !== 'reset') {
     state.firstSynced = true;
-    const result = await AedApi.recordSimulationEvent(config.topicId, config.type, action, 'FIRST_RUN', snapshot);
+    const result = await AedApi.recordSimulationEvent(config.topicId, config.type, action, 'FIRST_RUN', snapshot, operations);
     if (!result) state.firstSynced = false;
     if (result?.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     if (result?.awarded) showXPToast('+' + result.awarded + ' XP');
   }
-  if (!state.challengeSynced && state.ops >= 3) {
+  if (!state.challengeSynced && operations.length >= 3) {
     state.challengeSynced = true;
-    const result = await AedApi.recordSimulationEvent(config.topicId, config.type, 'challenge', 'CHALLENGE_COMPLETED', snapshot);
+    const result = await AedApi.recordSimulationEvent(config.topicId, config.type, 'challenge', 'CHALLENGE_COMPLETED', snapshot, operations);
+    if (!result) state.challengeSynced = false;
     if (result?.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     if (result?.awarded) showXPToast('+' + result.awarded + ' XP');
   }
@@ -5334,7 +5342,7 @@ async function loadSimulatorMissions(host, config, state) {
       <div class="exercise-feedback"></div>
     </div>`).join('');
   list.querySelectorAll('[data-mission-submit]').forEach(btn => btn.addEventListener('click', async () => {
-    const result = await AedApi.submitSimulatorMission(btn.dataset.missionSubmit, simulatorSnapshot(state));
+    const result = await AedApi.submitSimulatorMission(btn.dataset.missionSubmit, simulatorSnapshot(state), state.operations);
     const fb = btn.parentElement.querySelector('.exercise-feedback');
     if (!result) {
       fb.textContent = 'Não foi possível validar a missão agora.';

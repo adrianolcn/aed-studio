@@ -232,6 +232,30 @@ test('retorno da resposta mostra XP, aviso e tarefa pendente', () => {
   assert.equal(appHtml.match(/showAnswerFeedback\(fb, result\);/g).length, 3);
 });
 
+test('simulador chega ao mesmo estado que o servidor recalcula', () => {
+  const source = name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
+  const cases = JSON.parse(fs.readFileSync(
+    path.join(root, '..', 'backend', 'src', 'test', 'resources', 'simulator-replay.json'), 'utf8'));
+  const context = vm.createContext({ simulatorStates: {} });
+  vm.runInContext(['getSimulatorState', 'simulatorValue', 'runSimulatorAction', 'runSequenceAction', 'runStackAction',
+    'runQueueAction', 'runBstAction', 'runHashAction', 'runGraphAction', 'simulatorSnapshot'].map(source).join('\n'), context);
+
+  cases.forEach(({ simulatorType, operations, values, edges }, index) => {
+    const config = { topicId: 'caso-' + index, type: simulatorType };
+    const state = context.getSimulatorState(config);
+    operations.forEach(({ action, value }) => context.runSimulatorAction(config, state, action, value));
+    assert.deepEqual(JSON.parse(context.simulatorSnapshot(state)), { values, edges }, `${simulatorType} ${index}`);
+    assert.equal(JSON.stringify(state.operations), JSON.stringify(operations));
+
+    context.runSimulatorAction(config, state, 'reset', 0);
+    assert.equal(state.operations.length, 0);
+    const initial = context.getSimulatorState({ topicId: 'inicial-' + index, type: simulatorType });
+    assert.equal(context.simulatorSnapshot(state), context.simulatorSnapshot(initial));
+  });
+  assert.equal(context.simulatorValue('2.7'), 2);
+  assert.equal(context.simulatorValue(''), 0);
+});
+
 test('judge indisponível avisa o aluno e não oferece execução', () => {
   const source = name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
   let lastError = null;
@@ -324,7 +348,7 @@ test('health público e base configurável existem no cliente central', () => {
   assert.match(apiJs, /async function getRecommendations\(\)/);
   assert.match(apiJs, /async function getAnalyticsOverview\(\)/);
   assert.match(apiJs, /async function getSimulatorMissions\(topicId\)/);
-  assert.match(apiJs, /async function submitSimulatorMission\(missionId, stateSnapshot\)/);
+  assert.match(apiJs, /async function submitSimulatorMission\(missionId, stateSnapshot, operations = \[\]\)/);
   assert.match(apiJs, /async function getXpHistory\(\)/);
   assert.match(apiJs, /async function getCodeChallenges\(topicId\)/);
   assert.match(apiJs, /async function runCode\(challengeId, code\)/);

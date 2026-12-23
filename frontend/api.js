@@ -300,10 +300,10 @@ const AedApi = (() => {
     });
   }
 
-  async function recordSimulationEvent(topicId, simulatorType, action, milestone = null, stateSnapshot = null) {
+  async function recordSimulationEvent(topicId, simulatorType, action, milestone = null, stateSnapshot = null, operations = []) {
     return json('/api/simulations/events', {
       method: 'POST',
-      body: JSON.stringify({ topicId, simulatorType, action, milestone, stateSnapshot }),
+      body: JSON.stringify({ topicId, simulatorType, action, milestone, stateSnapshot, operations }),
     });
   }
 
@@ -311,10 +311,10 @@ const AedApi = (() => {
     return json(`/api/simulations/topics/${encodeURIComponent(topicId)}/missions`);
   }
 
-  async function submitSimulatorMission(missionId, stateSnapshot) {
+  async function submitSimulatorMission(missionId, stateSnapshot, operations = []) {
     return json(`/api/simulations/missions/${encodeURIComponent(missionId)}/submit`, {
       method: 'POST',
-      body: JSON.stringify({ stateSnapshot }),
+      body: JSON.stringify({ stateSnapshot, operations }),
     });
   }
 
