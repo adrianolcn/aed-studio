@@ -46,8 +46,9 @@ test('fluxo completo: login, dashboard, recomendação, simulador, código, prog
   await expect(page.locator('#recommendation-primary')).toBeVisible();
 
   await openTopic(page, 'algoritmos', 'algoritmos/estrutura-de-dados/inicio');
-  await page.locator('#page-algoritmos .qo').filter({ hasText: 'finitude' }).click();
+  await page.locator('#page-algoritmos .qo').filter({ hasText: 'contraexemplo' }).click();
   await expect(page.locator('#page-algoritmos .qo.correct')).toHaveCount(1);
+  await expect(page.locator('#page-algoritmos .quiz-feedback')).toContainText('finitude');
   await completeCurrentExercise(page, 'algoritmos');
   await expect(page.locator('#xp-label')).toContainText(/XP/);
 

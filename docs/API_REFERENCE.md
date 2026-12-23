@@ -48,7 +48,7 @@ http://localhost:8080/swagger-ui/index.html
 { "topicId": "arrays", "reason": "quiz_arrays_q1", "answer": "B" }
 ```
 
-A correção e o valor vêm do catálogo do servidor (`TopicCatalog`) e voltam em `correct` e `awarded`; `feedback` traz uma explicação quando há uma para a alternativa errada. Uma atividade já premiada responde `awarded: 0` e `alreadyEarned: true`. Um `reason` que não pertence ao tópico responde `422`.
+A correção e o valor vêm do catálogo do servidor (`TopicCatalog`) e voltam em `correct` e `awarded`; `feedback` traz a explicação depois do acerto e, quando há uma, a dica da alternativa errada. Uma atividade já premiada responde `awarded: 0` e `alreadyEarned: true`. Um `reason` que não pertence ao tópico responde `422`.
 
 | `reason` | XP |
 |---|---|

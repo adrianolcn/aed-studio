@@ -105,7 +105,7 @@ public class ProgressService {
                 : 0;
         return XpAwardResponse.builder()
                 .correct(correct)
-                .feedback(activity.wrongFeedback().get(answer))
+                .feedback(correct ? activity.explanation() : activity.wrongFeedback().get(answer))
                 .awarded(awarded)
                 .xpNotice(awarded > 0 && missed ? HALF_XP_NOTICE : null)
                 .eventKey(activity.eventKey())

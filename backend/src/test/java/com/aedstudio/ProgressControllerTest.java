@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -206,6 +207,7 @@ class ProgressControllerTest {
                 .andExpect(jsonPath("$.correct").value(true))
                 .andExpect(jsonPath("$.awarded").value(5))
                 .andExpect(jsonPath("$.xpNotice").isNotEmpty())
+                .andExpect(jsonPath("$.feedback").value(containsString("contrato")))
                 .andExpect(jsonPath("$.progress.totalXp").value(40));
 
         answerQuiz(token, new XpAwardRequest("tad", "quiz_tad-q1", null)).andExpect(status().isBadRequest());

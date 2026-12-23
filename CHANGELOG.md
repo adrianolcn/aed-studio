@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.3.1 - XP Preservado e Simulador Conferido
+
+### Alterado
+
+- O servidor refaz as operações do simulador antes de conceder XP, validar missões ou concluir tarefas. `POST /api/simulations/events` e `/api/simulations/missions/{missionId}/submit` passam a exigir `operations` e respondem `422` quando o estado não confere.
+- As alternativas dos quizzes de leitura têm tamanho parecido e não trazem mais a explicação, que aparece depois do acerto.
+- Depois de um erro no quiz, dá para tentar de novo sem recarregar a página.
+
+### Corrigido
+
+- XP ganho em outra tela durante a execução de código ou o login não se perde mais do total.
+- A execução de código não segura mais uma conexão com o banco.
+- Textos de quizzes: propriedade gulosa em sistemas de moedas, uso do Timsort no Java, forma simplificada da notação O e o exemplo de procedimento que não termina.
+
+### Ao atualizar
+
+- Publique front-end e back-end juntos. Não há migration, e o histórico e o XP já gravados não mudam.
+
 ## 2.3.0 - Correção no Servidor e Judge Mais Seguro
 
 ### Adicionado
