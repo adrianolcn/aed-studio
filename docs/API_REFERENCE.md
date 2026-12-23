@@ -85,6 +85,23 @@ O XP de exercícios, missões, simuladores e desafios de código é concedido pe
 | `GET` | `/api/simulations/topics/{topicId}/missions` | Sim | Lista missões do simulador |
 | `POST` | `/api/simulations/missions/{missionId}/submit` | Sim | Valida missão e concede XP idempotente |
 
+Eventos e missões enviam `operations`, com as operações desde o estado inicial ou o último reset, e `stateSnapshot`, com o estado resultante:
+
+```json
+{
+  "topicId": "arrays",
+  "simulatorType": "ARRAY",
+  "action": "insert",
+  "milestone": "FIRST_RUN",
+  "stateSnapshot": "{\"values\":[3],\"edges\":[]}",
+  "operations": [{ "action": "insert", "value": 3 }]
+}
+```
+
+O servidor refaz as operações e responde `422`, sem gravar nada, se o estado for outro ou se faltarem operações: uma para `FIRST_RUN`, três para `CHALLENGE_COMPLETED`. Eventos de um simulador que não é do tópico entram só no histórico, sem conferência e sem XP.
+
+Essa conferência garante que a sequência é possível, não que uma pessoa a fez na tela.
+
 ## Code Judge
 
 | Método | Rota | Auth | Descrição |

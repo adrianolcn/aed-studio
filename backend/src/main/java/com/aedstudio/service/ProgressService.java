@@ -3,8 +3,10 @@ package com.aedstudio.service;
 import com.aedstudio.dto.*;
 import com.aedstudio.exception.InvalidTopicException;
 import com.aedstudio.exception.LockedTopicException;
+import com.aedstudio.exception.SimulationMismatchException;
 import com.aedstudio.model.*;
 import com.aedstudio.repository.*;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -342,6 +344,11 @@ public class ProgressService {
         User user = lockUser(principal);
         validateTopic(req.getTopicId());
         ensureTopicAvailable(user, req.getTopicId());
+        // Simulador de outro tópico não vale XP nem conclui tarefa: fica só no histórico.
+        if (hasSimulator(req.getTopicId(), req.getSimulatorType())) {
+            verifiedState(req.getSimulatorType(), req.getOperations(), req.getStateSnapshot());
+            ensureEnoughOperations(req);
+        }
 
         SimulationEvent event = SimulationEvent.builder()
                 .user(user)
@@ -394,21 +401,25 @@ public class ProgressService {
         validateTopic(mission.topicId());
         ensureTopicAvailable(user, mission.topicId());
 
-        MissionCheck check = checkMission(mission, req.getStateSnapshot());
+        SimulatorReplay.State state =
+                verifiedState(mission.simulatorType(), req.getOperations(), req.getStateSnapshot());
+        MissionCheck check = checkMission(mission, state);
         int awarded = 0;
         if (check.completed()) {
             awarded = awardEventIfNew(user, "mission_" + mission.id(), mission.xp()) ? mission.xp() : 0;
         }
 
-        SimulationEvent event = SimulationEvent.builder()
-                .user(user)
-                .topicId(mission.topicId())
-                .simulatorType(mission.simulatorType())
-                .action("mission")
-                .milestone(check.completed() ? "MISSION_COMPLETED" : "MISSION_ATTEMPT")
-                .stateSnapshot(req.getStateSnapshot())
-                .build();
-        simulationEventRepository.save(event);
+        // Validar sem ter operado o simulador não conta como uso.
+        if (!operationsOf(req.getOperations()).isEmpty()) {
+            simulationEventRepository.save(SimulationEvent.builder()
+                    .user(user)
+                    .topicId(mission.topicId())
+                    .simulatorType(mission.simulatorType())
+                    .action("mission")
+                    .milestone(check.completed() ? "MISSION_COMPLETED" : "MISSION_ATTEMPT")
+                    .stateSnapshot(req.getStateSnapshot())
+                    .build());
+        }
 
         user.updateStreak();
         userRepository.save(user);
@@ -950,20 +961,38 @@ public class ProgressService {
                 .findFirst();
     }
 
-    private MissionCheck checkMission(SimulationMission mission, String snapshot) {
-        JsonNode root;
+    private static List<SimulationOperation> operationsOf(List<SimulationOperation> operations) {
+        return operations == null ? List.of() : operations;
+    }
+
+    /** Refaz as operações e devolve o estado calculado aqui; recusa se o estado informado for outro. */
+    private SimulatorReplay.State verifiedState(
+            String simulatorType, List<SimulationOperation> operations, String snapshot) {
+        SimulatorReplay.State state =
+                SimulatorReplay.replay(normalizeAnswer(simulatorType), operationsOf(operations));
+        JsonNode informed;
         try {
-            root = objectMapper.readTree(snapshot);
-        } catch (Exception e) {
-            return new MissionCheck(false, "Não consegui ler o estado do simulador. Execute a missão novamente.");
+            informed = objectMapper.readTree(snapshot == null ? "" : snapshot);
+        } catch (JsonProcessingException e) {
+            informed = null;
         }
-        JsonNode valuesNode = root.path("values");
-        JsonNode edgesNode = root.path("edges");
-        List<Integer> values = new ArrayList<>();
-        if (valuesNode.isArray()) {
-            valuesNode.forEach(v -> { if (v.canConvertToInt()) values.add(v.asInt()); });
+        if (!objectMapper.valueToTree(state).equals(informed)) {
+            throw new SimulationMismatchException(
+                    "O estado informado não corresponde às operações do simulador. Reinicie o simulador e tente de novo.");
         }
-        int edges = edgesNode.isArray() ? edgesNode.size() : 0;
+        return state;
+    }
+
+    private void ensureEnoughOperations(SimulationEventRequest req) {
+        int required = "CHALLENGE_COMPLETED".equals(normalizeAnswer(req.getMilestone())) ? 3 : 1;
+        if (operationsOf(req.getOperations()).size() < required) {
+            throw new SimulationMismatchException("Operações insuficientes no simulador: são necessárias " + required + ".");
+        }
+    }
+
+    private MissionCheck checkMission(SimulationMission mission, SimulatorReplay.State state) {
+        List<Integer> values = state.values();
+        int edges = state.edges().size();
         boolean ok = switch (mission.id()) {
             case "arrays-map-3", "linked-chain-3" -> values.size() >= 3;
             case "stack-two-pop" -> values.size() >= 1;

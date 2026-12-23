@@ -118,6 +118,12 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.UNPROCESSABLE_ENTITY, "Tópico inválido", ex.getMessage(), request);
     }
 
+    @ExceptionHandler(SimulationMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleSimulationMismatch(
+            SimulationMismatchException ex, HttpServletRequest request) {
+        return error(HttpStatus.UNPROCESSABLE_ENTITY, "Simulação não confere", ex.getMessage(), request);
+    }
+
     @ExceptionHandler(LockedTopicException.class)
     public ResponseEntity<ErrorResponse> handleLockedTopic(
             LockedTopicException ex, HttpServletRequest request) {

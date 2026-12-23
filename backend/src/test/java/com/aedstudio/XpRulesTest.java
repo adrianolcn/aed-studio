@@ -1,6 +1,7 @@
 package com.aedstudio;
 
 import com.aedstudio.dto.*;
+import com.aedstudio.exception.SimulationMismatchException;
 import com.aedstudio.model.*;
 import com.aedstudio.repository.*;
 import com.aedstudio.service.ProgressService;
@@ -28,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Sem transação no teste: cada chamada confirma a sua, como em uma requisição real. */
@@ -127,6 +129,64 @@ class XpRulesTest {
         assertTrue(done.getCorrect());
         assertEquals(12, done.getAwarded());
         assertNull(done.getXpNotice());
+    }
+
+    @Test
+    @DisplayName("evento só é aceito quando as operações levam ao estado informado")
+    void simulationEventIsReplayed() {
+        GeneratedExercise task = generated("SIMULATOR_TASK", 1, LocalDateTime.now().minusMinutes(1));
+        List<SimulationOperation> one = List.of(new SimulationOperation("insert", 3));
+
+        assertRejected("ARRAY", "FIRST_RUN", "[3]", null);
+        assertRejected("ARRAY", "FIRST_RUN", "[]", List.of());
+        assertRejected("ARRAY", "FIRST_RUN", "[3,6]", one);
+        assertRejected("ARRAY", null, "[9]", one);
+        assertRejected("ARRAY", "CHALLENGE_COMPLETED", "[3]", one);
+        assertThrows(SimulationMismatchException.class, () -> progressService.recordSimulationEvent(user,
+                new SimulationEventRequest("arrays", "ARRAY", "insert", "FIRST_RUN", null, one)));
+        assertEquals(List.of(), simulationEventRepository.findByUser(user));
+        assertEquals(0, currentXp());
+        assertTrue(submitGenerated(task, "A").isPending());
+
+        assertEquals(8, sendEvent("ARRAY", "FIRST_RUN", "[3]", one).getAwarded());
+        assertEquals(15, sendEvent("ARRAY", "CHALLENGE_COMPLETED", "[3]", List.of(
+                new SimulationOperation("insert", 3), new SimulationOperation("insert", 4),
+                new SimulationOperation("remove", 4))).getAwarded());
+        assertTrue(submitGenerated(task, "A").getCorrect());
+    }
+
+    @Test
+    @DisplayName("missão usa o estado recalculado, e validar sem operar não conta como uso")
+    void missionIsReplayed() {
+        GeneratedExercise task = generated("SIMULATOR_TASK", 1, LocalDateTime.now().minusMinutes(1));
+        assertThrows(SimulationMismatchException.class, () -> submitMission("[1,2,3]", List.of()));
+        assertFalse(submitMission("[]", List.of()).getCompleted());
+        assertTrue(submitGenerated(task, "A").isPending());
+
+        SimulationMissionSubmitResponse done = submitMission("[1,2,3]", List.of(new SimulationOperation("insert", 1),
+                new SimulationOperation("insert", 2), new SimulationOperation("insert", 3)));
+        assertTrue(done.getCompleted());
+        assertEquals(18, done.getAwarded());
+        assertFalse(submitGenerated(task, "A").isPending());
+    }
+
+    private void assertRejected(String type, String milestone, String values, List<SimulationOperation> operations) {
+        assertThrows(SimulationMismatchException.class, () -> sendEvent(type, milestone, values, operations));
+    }
+
+    private SimulationEventResponse sendEvent(
+            String type, String milestone, String values, List<SimulationOperation> operations) {
+        return progressService.recordSimulationEvent(user, new SimulationEventRequest(
+                "arrays", type, "insert", milestone, snapshot(values), operations));
+    }
+
+    private SimulationMissionSubmitResponse submitMission(String values, List<SimulationOperation> operations) {
+        return progressService.submitSimulationMission(user, "arrays-map-3",
+                new SimulationMissionSubmitRequest(snapshot(values), operations));
+    }
+
+    private static String snapshot(String values) {
+        return "{\"values\":" + values + ",\"edges\":[]}";
     }
 
     @Test

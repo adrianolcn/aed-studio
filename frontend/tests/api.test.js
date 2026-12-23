@@ -230,7 +230,7 @@ test('usa contratos avançados para simuladores, recomendações, analytics e ex
 
   const generated = await api.generateExercise('algoritmos', 2);
   await api.submitGeneratedExercise(generated.id, 'A', 12);
-  await api.recordSimulationEvent('algoritmos', 'ARRAY', 'insert', 'FIRST_RUN', '[3]');
+  await api.recordSimulationEvent('algoritmos', 'ARRAY', 'insert', 'FIRST_RUN', '[3]', [{ action: 'insert', value: 3 }]);
   const recs = await api.getRecommendations();
   const overview = await api.getAnalyticsOverview();
   const topics = await api.getTopicAnalytics();
@@ -247,6 +247,7 @@ test('usa contratos avançados para simuladores, recomendações, analytics e ex
   assert.equal(JSON.parse(calls[0].opts.body).difficulty, 2);
   assert.equal(calls[2].url, 'http://localhost:8080/api/simulations/events');
   assert.equal(JSON.parse(calls[2].opts.body).milestone, 'FIRST_RUN');
+  assert.deepEqual(JSON.parse(calls[2].opts.body).operations, [{ action: 'insert', value: 3 }]);
 });
 
 test('usa contratos de missões, histórico de XP e sandbox de código', async () => {
@@ -296,7 +297,7 @@ test('usa contratos de missões, histórico de XP e sandbox de código', async (
   sessionStorage.setItem('aed_access_token', 'access-1');
 
   const missions = await api.getSimulatorMissions('arrays');
-  const mission = await api.submitSimulatorMission('arrays-map-3', '{"values":[3,6,9]}');
+  const mission = await api.submitSimulatorMission('arrays-map-3', '{"values":[3,6,9]}', [{ action: 'insert', value: 3 }]);
   const history = await api.getXpHistory();
   const challenges = await api.getCodeChallenges('algoritmos');
   const run = await api.runCode('algoritmos-code-sum', 'return 0;');
@@ -319,6 +320,7 @@ test('usa contratos de missões, histórico de XP e sandbox de código', async (
   assert.equal(best.status, 'SUCCESS');
   assert.equal(calls[1].url, 'http://localhost:8080/api/simulations/missions/arrays-map-3/submit');
   assert.equal(JSON.parse(calls[1].opts.body).stateSnapshot, '{"values":[3,6,9]}');
+  assert.equal(JSON.parse(calls[1].opts.body).operations.length, 1);
   assert.equal(calls[4].url, 'http://localhost:8080/api/code/run');
   assert.equal(calls[5].url, 'http://localhost:8080/api/code/submissions?exerciseId=algoritmos-code-sum');
 });
