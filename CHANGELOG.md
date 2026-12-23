@@ -8,12 +8,15 @@
 - Evolução por semana no dashboard e `GET /api/analytics/weekly` (#10).
 - Limite de tentativas de login por conta e por endereço, em memória e por instância.
 - Parâmetro `?apiBase=` para apontar o front-end a outra API (#3).
+- Limite diário de XP em exercícios dinâmicos, 100 por padrão e ajustável com `GENERATED_DAILY_XP_LIMIT`. Depois dele, o resultado é gravado sem XP.
 - `docker-compose.judge-local.yml` para usar o judge local em desenvolvimento (#8).
 
 ### Alterado
 
 - O servidor define o XP das atividades de leitura (#7) e corrige os quizzes. `POST /api/progress/xp` agora exige `answer`.
 - As alternativas dos exercícios são embaralhadas. Tentativas e conclusões já gravadas continuam válidas.
+- Quizzes de leitura e exercícios com alternativas dão XP cheio na primeira resposta e metade, arredondada para cima, depois de um erro. As tentativas continuam ilimitadas, e a conclusão dos tópicos não muda.
+- A tarefa de simulador só é concluída depois de usar o simulador do tópico, e só aparece em tópicos que têm um. Sem o uso, a resposta não conta como erro.
 - O código inicial dos desafios é um esqueleto, não mais a solução.
 - O treino `ContaBancaria` do tópico TAD, conferido só na tela, deixa de valer XP. O XP já recebido permanece.
 - O judge local só roda em `dev`, `test` e `e2e`. Nos demais perfis é preciso usar `docker` ou `disabled`; sem avaliador, a API responde `503` e a tela avisa (#8).
@@ -32,6 +35,7 @@
 
 ### Ao atualizar
 
+- A migration `V8` cria a tabela `reading_quiz_misses` e não altera dados existentes. O XP já recebido permanece.
 - Defina `JWT_SECRET` com uma chave própria, gerada com `openssl rand -base64 64`. Trocar a chave encerra as sessões abertas.
 - Em produção, escolha `CODE_SANDBOX_MODE=docker` ou `disabled`.
 - Atrás de um proxy reverso, ajuste `LOGIN_MAX_ATTEMPTS_PER_ADDRESS` (veja `SECURITY.md`).

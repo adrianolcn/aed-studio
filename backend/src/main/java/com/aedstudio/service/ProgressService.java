@@ -9,10 +9,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.*;
 import java.util.function.Function;
 import java.util.concurrent.ThreadLocalRandom;
@@ -45,11 +47,20 @@ public class ProgressService {
     private final SimulationEventRepository simulationEventRepository;
     private final TopicCatalog            topicCatalog;
     private final ObjectMapper            objectMapper;
+    private final ReadingQuizMissRepository readingQuizMissRepository;
+
+    private static final String GENERATED_XP_PREFIX = "generated_";
+    private static final String SIMULATOR_TASK = "SIMULATOR_TASK";
+    private static final String HALF_XP_NOTICE = "XP pela metade, porque houve um erro antes do acerto.";
+
+    @Value("${learning.generated-daily-xp-limit:100}")
+    private int generatedDailyXpLimit;
 
     // ── Registrar visita ────────────────────────────────────────────
 
     @Transactional
-    public ProgressResponse recordVisit(User user, String topicId) {
+    public ProgressResponse recordVisit(User principal, String topicId) {
+        User user = lockUser(principal);
         validateTopic(topicId);
         ensureTopicAvailable(user, topicId);
 
@@ -74,7 +85,8 @@ public class ProgressService {
 
     /** Quizzes de leitura: o cliente envia a alternativa escolhida; a correção e o valor vêm do catálogo. */
     @Transactional
-    public XpAwardResponse submitReadingAnswer(User user, XpAwardRequest req) {
+    public XpAwardResponse submitReadingAnswer(User principal, XpAwardRequest req) {
+        User user = lockUser(principal);
         validateTopic(req.getTopicId());
         ensureTopicAvailable(user, req.getTopicId());
         TopicCatalog.ReadingActivity activity = topicCatalog.readingActivity(req.getTopicId(), req.getReason())
@@ -82,11 +94,18 @@ public class ProgressService {
 
         String answer = normalizeAnswer(req.getAnswer());
         boolean correct = answer.equals(activity.correctAnswer());
-        int awarded = correct ? awardXp(user, activity.topicId(), activity.eventKey(), activity.xp()) : 0;
+        boolean missed = readingQuizMissRepository.existsByUserAndEventKey(user, activity.eventKey());
+        if (!correct && !missed) {
+            readingQuizMissRepository.save(ReadingQuizMiss.builder().user(user).eventKey(activity.eventKey()).build());
+        }
+        int awarded = correct
+                ? awardXp(user, activity.topicId(), activity.eventKey(), xpAfterMiss(activity.xp(), missed))
+                : 0;
         return XpAwardResponse.builder()
                 .correct(correct)
                 .feedback(activity.wrongFeedback().get(answer))
                 .awarded(awarded)
+                .xpNotice(awarded > 0 && missed ? HALF_XP_NOTICE : null)
                 .eventKey(activity.eventKey())
                 .alreadyEarned(correct && awarded == 0)
                 .progress(getProgress(user))
@@ -118,13 +137,15 @@ public class ProgressService {
     }
 
     @Transactional
-    public ExerciseSubmitResponse submitExercise(User user, ExerciseSubmitRequest req) {
+    public ExerciseSubmitResponse submitExercise(User principal, ExerciseSubmitRequest req) {
+        User user = lockUser(principal);
         TopicCatalog.ExerciseDefinition exercise = topicCatalog.exercise(req.getExerciseId())
                 .orElseThrow(() -> new InvalidTopicException("exerciseId não cadastrado: " + req.getExerciseId()));
         validateTopic(exercise.topicId());
         ensureTopicAvailable(user, exercise.topicId());
 
         boolean correct = normalizeAnswer(req.getAnswer()).equals(normalizeAnswer(exercise.correctAnswer()));
+        boolean missed = exerciseAttemptRepository.existsByUserAndExerciseIdAndCorrectFalse(user, exercise.id());
         ExerciseAttempt attempt = ExerciseAttempt.builder()
                 .user(user)
                 .topicId(exercise.topicId())
@@ -137,8 +158,11 @@ public class ProgressService {
         exerciseAttemptRepository.save(attempt);
 
         int awarded = 0;
-        if (correct) {
-            awarded += awardEventIfNew(user, "exercise_" + exercise.id(), exercise.xp()) ? exercise.xp() : 0;
+        String xpNotice = null;
+        int xp = xpAfterMiss(exercise.xp(), missed);
+        if (correct && awardEventIfNew(user, "exercise_" + exercise.id(), xp)) {
+            awarded += xp;
+            xpNotice = missed ? HALF_XP_NOTICE : null;
         }
 
         boolean completed = maybeCompleteTopic(user, exercise.topicId());
@@ -157,6 +181,7 @@ public class ProgressService {
                 .correct(correct)
                 .feedback(correct ? exercise.correctFeedback() : exercise.wrongFeedback())
                 .awarded(awarded)
+                .xpNotice(xpNotice)
                 .topicCompleted(completed)
                 .progress(getProgress(fresh))
                 .build();
@@ -228,15 +253,37 @@ public class ProgressService {
 
     @Transactional
     public ExerciseSubmitResponse submitGeneratedExercise(
-            User user,
+            User principal,
             String generatedExerciseId,
             GeneratedExerciseSubmitRequest req) {
+        User user = lockUser(principal);
         GeneratedExercise exercise = generatedExerciseRepository.findByUserAndGeneratedId(user, generatedExerciseId)
                 .orElseThrow(() -> new InvalidTopicException("generatedExerciseId não cadastrado: " + generatedExerciseId));
         validateTopic(exercise.getTopicId());
         ensureTopicAvailable(user, exercise.getTopicId());
 
+        boolean simulatorTask = SIMULATOR_TASK.equals(exercise.getType());
+        Optional<String> missingStep = simulatorTask
+                ? missingSimulatorStep(user, exercise, req.getAnswer())
+                : Optional.empty();
+        if (missingStep.isPresent()) {
+            return ExerciseSubmitResponse.builder()
+                    .exerciseId(exercise.getGeneratedId())
+                    .topicId(exercise.getTopicId())
+                    .correct(false)
+                    .pending(true)
+                    .feedback(missingStep.get())
+                    .awarded(0)
+                    .topicCompleted(false)
+                    .progress(getProgress(user))
+                    .build();
+        }
+
         boolean correct = normalizeAnswer(req.getAnswer()).equals(normalizeAnswer(exercise.getCorrectAnswer()));
+        boolean alreadySolved = exerciseAttemptRepository
+                .existsByUserAndExerciseIdAndCorrectTrue(user, exercise.getGeneratedId());
+        boolean missed = !simulatorTask && exerciseAttemptRepository
+                .existsByUserAndExerciseIdAndCorrectFalse(user, exercise.getGeneratedId());
         ExerciseAttempt attempt = ExerciseAttempt.builder()
                 .user(user)
                 .topicId(exercise.getTopicId())
@@ -252,9 +299,20 @@ public class ProgressService {
         generatedExerciseRepository.save(exercise);
 
         int awarded = 0;
-        if (correct) {
-            int xp = 8 + (exercise.getDifficulty() * 4);
-            awarded += awardEventIfNew(user, "generated_" + exercise.getGeneratedId(), xp) ? xp : 0;
+        String xpNotice = null;
+        // Só o primeiro acerto vale XP: o que ficou acima do limite hoje não pode ser reenviado amanhã.
+        if (correct && !alreadySolved) {
+            int earned = xpAfterMiss(8 + (exercise.getDifficulty() * 4), missed);
+            int xp = Math.min(earned, remainingGeneratedXpToday(user));
+            if (xp > 0 && awardEventIfNew(user, GENERATED_XP_PREFIX + exercise.getGeneratedId(), xp)) {
+                awarded += xp;
+            }
+            if (xp < earned) {
+                xpNotice = "Você atingiu o limite de " + generatedDailyXpLimit
+                        + " XP por dia em exercícios dinâmicos. O resultado foi gravado e você pode continuar praticando.";
+            } else if (missed) {
+                xpNotice = HALF_XP_NOTICE;
+            }
         }
 
         boolean completed = maybeCompleteTopic(user, exercise.getTopicId());
@@ -273,13 +331,15 @@ public class ProgressService {
                 .correct(correct)
                 .feedback(correct ? exercise.getCorrectFeedback() : exercise.getWrongFeedback())
                 .awarded(awarded)
+                .xpNotice(xpNotice)
                 .topicCompleted(completed)
                 .progress(getProgress(fresh))
                 .build();
     }
 
     @Transactional
-    public SimulationEventResponse recordSimulationEvent(User user, SimulationEventRequest req) {
+    public SimulationEventResponse recordSimulationEvent(User principal, SimulationEventRequest req) {
+        User user = lockUser(principal);
         validateTopic(req.getTopicId());
         ensureTopicAvailable(user, req.getTopicId());
 
@@ -325,9 +385,10 @@ public class ProgressService {
 
     @Transactional
     public SimulationMissionSubmitResponse submitSimulationMission(
-            User user,
+            User principal,
             String missionId,
             SimulationMissionSubmitRequest req) {
+        User user = lockUser(principal);
         SimulationMission mission = missionById(missionId)
                 .orElseThrow(() -> new InvalidTopicException("missionId não cadastrado: " + missionId));
         validateTopic(mission.topicId());
@@ -416,6 +477,41 @@ public class ProgressService {
     }
 
     // ── Helpers privados ────────────────────────────────────────────
+
+    /**
+     * Uma resposta por vez para cada aluno: sem isso, envios simultâneos passariam do limite diário ou
+     * esconderiam um erro anterior. Precisa ser o primeiro acesso ao banco na transação.
+     */
+    private User lockUser(User user) {
+        return userRepository.findByIdForUpdate(user.getId()).orElse(user);
+    }
+
+    private static int xpAfterMiss(int xp, boolean missed) {
+        return missed ? (xp + 1) / 2 : xp;
+    }
+
+    /** O dia segue o fuso da aplicação, o mesmo da sequência de estudo e de earnedAt. */
+    private int remainingGeneratedXpToday(User user) {
+        long earned = xpEventRepository.sumAmountSince(user, GENERATED_XP_PREFIX, LocalDate.now().atStartOfDay());
+        return (int) Math.max(0, generatedDailyXpLimit - earned);
+    }
+
+    /** O que falta para concluir uma tarefa de simulador; vazio se ela pode ser concluída. */
+    private Optional<String> missingSimulatorStep(User user, GeneratedExercise exercise, String answer) {
+        Set<String> simulators = missionsForTopic(exercise.getTopicId()).stream()
+                .map(SimulationMission::simulatorType)
+                .collect(Collectors.toSet());
+        if (simulators.isEmpty()) {
+            return Optional.of("Este tópico não tem simulador, então a tarefa não pode ser concluída. Gere outro exercício.");
+        }
+        if (!simulationEventRepository.existsByUserAndTopicIdAndSimulatorTypeInAndCreatedAtAfter(
+                user, exercise.getTopicId(), simulators, exercise.getCreatedAt())) {
+            return Optional.of("Falta usar o simulador deste tópico: faça ao menos uma operação nele e depois marque Concluído.");
+        }
+        return normalizeAnswer(answer).equals(normalizeAnswer(exercise.getCorrectAnswer()))
+                ? Optional.empty()
+                : Optional.of("Sem problema. Quando terminar no simulador, marque Concluído.");
+    }
 
     private boolean maybeCompleteTopic(User user, String topicId) {
         if (topicProgressRepository.findByUserAndTopicId(user, topicId)
@@ -619,13 +715,23 @@ public class ProgressService {
 
     private GeneratedTemplate buildGeneratedTemplate(TopicCatalog.TopicDefinition topic, long sequence, int difficulty) {
         int variant = (int) ((sequence + difficulty) % 4);
+        if (variant == 3 && !missionsForTopic(topic.id()).isEmpty()) {
+            return new GeneratedTemplate(
+                    SIMULATOR_TASK,
+                    "Mini expedição guiada: abra o simulador de \"" + topic.title()
+                            + "\", execute ao menos uma operação e observe o que muda. Depois, marque a tarefa como concluída.",
+                    List.of("Concluído", "Ainda não concluí"),
+                    "A",
+                    "Boa: manipular a estrutura ajuda a fixar o comportamento real.",
+                    "Antes de marcar, execute ao menos uma operação no simulador.");
+        }
         GeneratedTemplate structural = buildStructuralGeneratedTemplate(topic, sequence, difficulty, variant);
         if (structural != null) {
             return structural;
         }
         String title = topic.title();
         String description = topic.description();
-        if (variant == 0) {
+        if (variant == 0 || variant == 3) {
             return new GeneratedTemplate(
                     "MULTIPLE_CHOICE",
                     "No território \"" + title + "\", qual decisão preserva melhor a ideia central do tópico?",
@@ -652,30 +758,20 @@ public class ProgressService {
                     "Correto: você avaliou a afirmação a partir da regra do tópico.",
                     "Observe a formulação: o objetivo é preservar contrato, custo e invariantes.");
         }
-        if (variant == 2) {
-            int base = 2 + difficulty + (int) (sequence % 4);
-            return new GeneratedTemplate(
-                    "TRACE_OUTPUT",
-                    "Rastreie a sequência de operações do tópico \"" + title + "\": inserir " + base
-                            + ", inserir " + (base + 2) + ", buscar " + base + ". Qual resultado final é esperado?",
-                    List.of(
-                            "A busca encontra " + base + " e a estrutura mantém sua regra.",
-                            "A busca falha porque toda inserção remove o valor anterior.",
-                            "O resultado é indefinido sem reiniciar a estrutura.",
-                            "A operação correta sempre ignora o primeiro valor."
-                    ),
-                    "A",
-                    "Correto: o rastreamento preservou a sequência e o invariante.",
-                    "Refaça a sequência passo a passo e acompanhe o estado após cada operação.");
-        }
+        int base = 2 + difficulty + (int) (sequence % 4);
         return new GeneratedTemplate(
-                "SIMULATOR_TASK",
-                "Mini expedição guiada: use o simulador relacionado a \"" + title
-                        + "\" para executar inserir, buscar e resetar. Ao concluir, marque a tarefa como feita.",
-                List.of("Concluído", "Ainda não concluí"),
+                "TRACE_OUTPUT",
+                "Rastreie a sequência de operações do tópico \"" + title + "\": inserir " + base
+                        + ", inserir " + (base + 2) + ", buscar " + base + ". Qual resultado final é esperado?",
+                List.of(
+                        "A busca encontra " + base + " e a estrutura mantém sua regra.",
+                        "A busca falha porque toda inserção remove o valor anterior.",
+                        "O resultado é indefinido sem reiniciar a estrutura.",
+                        "A operação correta sempre ignora o primeiro valor."
+                ),
                 "A",
-                "Boa: manipular a estrutura ajuda a fixar o comportamento real.",
-                "Antes de marcar, execute ao menos uma inserção e uma busca no simulador.");
+                "Correto: o rastreamento preservou a sequência e o invariante.",
+                "Refaça a sequência passo a passo e acompanhe o estado após cada operação.");
     }
 
     private GeneratedTemplate buildStructuralGeneratedTemplate(

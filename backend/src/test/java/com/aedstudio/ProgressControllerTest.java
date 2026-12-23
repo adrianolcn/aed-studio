@@ -183,7 +183,7 @@ class ProgressControllerTest {
     }
 
     @Test
-    @DisplayName("POST /xp corrige a resposta: errada não concede XP e pode ser refeita")
+    @DisplayName("POST /xp corrige a resposta: errada não concede XP e o acerto seguinte vale metade")
     void readingQuiz_wrongAnswer() throws Exception {
         String token = registerAndGetToken();
         mockMvc.perform(post("/api/learning/attempts")
@@ -204,8 +204,9 @@ class ProgressControllerTest {
         answerQuiz(token, correctQuiz("tad", "quiz_tad-q1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(true))
-                .andExpect(jsonPath("$.awarded").value(10))
-                .andExpect(jsonPath("$.progress.totalXp").value(45));
+                .andExpect(jsonPath("$.awarded").value(5))
+                .andExpect(jsonPath("$.xpNotice").isNotEmpty())
+                .andExpect(jsonPath("$.progress.totalXp").value(40));
 
         answerQuiz(token, new XpAwardRequest("tad", "quiz_tad-q1", null)).andExpect(status().isBadRequest());
     }

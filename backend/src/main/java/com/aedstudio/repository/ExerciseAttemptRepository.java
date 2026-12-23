@@ -15,4 +15,6 @@ public interface ExerciseAttemptRepository extends JpaRepository<ExerciseAttempt
     List<ExerciseAttempt> findByUserOrderByAttemptedAtAsc(User user);
 
     boolean existsByUserAndExerciseIdAndCorrectTrue(User user, String exerciseId);
+
+    boolean existsByUserAndExerciseIdAndCorrectFalse(User user, String exerciseId);
 }

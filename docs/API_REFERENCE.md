@@ -55,6 +55,8 @@ A correção e o valor vêm do catálogo do servidor (`TopicCatalog`) e voltam e
 | `quiz_{topicId}_q{n}` | 5 |
 | `quiz_tad-q1` | 10 |
 
+Depois de um erro no mesmo quiz, o acerto vale metade (veja [Regras de XP](#regras-de-xp)).
+
 O XP de exercícios, missões, simuladores e desafios de código é concedido pelos próprios endpoints dessas atividades.
 
 ## Aprendizagem
@@ -66,6 +68,14 @@ O XP de exercícios, missões, simuladores e desafios de código é concedido pe
 | `POST` | `/api/learning/generated-exercises` | Sim | Gera e persiste exercício dinâmico |
 | `GET` | `/api/learning/generated-exercises/history` | Sim | Histórico dos exercícios gerados |
 | `POST` | `/api/learning/generated-exercises/{id}/attempts` | Sim | Corrige exercício gerado persistido |
+
+### Regras de XP
+
+- **Primeira resposta:** quizzes de leitura e exercícios com alternativas dão o XP cheio. Se houve erro antes do acerto, dão metade, arredondada para cima. As tentativas são ilimitadas, e a conclusão do tópico não depende do XP.
+- **Exercícios dinâmicos:** valem `8 + 4 × dificuldade`, até 100 XP por aluno por dia (`GENERATED_DAILY_XP_LIMIT`). O acerto que cruza o limite recebe só o que falta. Depois disso, o resultado é gravado sem XP. O bônus de conclusão do tópico não entra na conta. O dia segue o fuso da aplicação, como a sequência de estudo.
+- **Tarefa de simulador (`SIMULATOR_TASK`):** exige uma operação no simulador do tópico, registrada depois de o exercício ser gerado. Sem ela, a resposta vem com `pending: true`, `feedback` diz o que falta e nada é gravado.
+
+`xpNotice` explica quando o XP veio reduzido ou não veio, tanto aqui quanto em `/api/progress/xp`.
 
 ## Simuladores
 
