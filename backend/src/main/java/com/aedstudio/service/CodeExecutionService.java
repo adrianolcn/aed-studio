@@ -12,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
@@ -20,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 @Slf4j
 @Service
@@ -43,6 +45,7 @@ public class CodeExecutionService {
     private final ProgressService progressService;
     private final DockerSandboxCommandFactory dockerSandboxCommandFactory;
     private final CodeSubmissionRepository codeSubmissionRepository;
+    private final TransactionTemplate transactionTemplate;
 
     @Value("${code.sandbox.mode}")
     private String sandboxMode;
@@ -59,7 +62,7 @@ public class CodeExecutionService {
         return List.of(challengeFor(topicId));
     }
 
-    @Transactional
+    /** Sem transação no método: o código do aluno roda por segundos e não pode segurar conexão nem bloqueio. */
     public CodeRunResponse run(User user, CodeRunRequest request) {
         long started = System.nanoTime();
         CodeChallenge challenge = challengeById(request.getChallengeId())
@@ -68,22 +71,27 @@ public class CodeExecutionService {
         knownUnavailability().ifPresent(message -> { throw new SandboxUnavailableException(message); });
         List<String> failed = validateSource(request.getCode());
         if (!failed.isEmpty()) {
-            return persistSubmission(user, challenge, request.getCode(), response(challenge, false, "ERROR", List.of(), failed,
+            return save(user, challenge, request.getCode(), () -> response(challenge, false, "ERROR", List.of(), failed,
                     "Código rejeitado antes da execução por violar a política do sandbox.",
                     "Remova APIs de sistema e escreva apenas o corpo do método solicitado.",
                     0, elapsedMillis(started), user));
         }
 
         SandboxResult result = executeInSandbox(challenge, request.getCode());
-        int awarded = 0;
-        if (result.accepted()) {
-            awarded = progressService.awardXp(user, challenge.topicId(), "code_" + challenge.id(), challenge.xp());
-            progressService.recordCodeSuccess(user, challenge.topicId(), challenge.id());
-        }
+        long executionTimeMs = elapsedMillis(started);
+        return save(user, challenge, request.getCode(), () -> {
+            int awarded = result.accepted()
+                    ? progressService.recordCodeSuccess(user, challenge.topicId(), challenge.id(), challenge.xp())
+                    : 0;
+            return response(challenge, result.accepted(), result.status(),
+                    result.passedChecks(), result.failedChecks(), result.feedback(), result.hint(),
+                    awarded, executionTimeMs, user);
+        });
+    }
 
-        return persistSubmission(user, challenge, request.getCode(), response(challenge, result.accepted(), result.status(),
-                result.passedChecks(), result.failedChecks(), result.feedback(), result.hint(),
-                awarded, elapsedMillis(started), user));
+    /** XP, conclusão e submissão são gravados juntos, depois da execução. */
+    private CodeRunResponse save(User user, CodeChallenge challenge, String code, Supplier<CodeRunResponse> outcome) {
+        return transactionTemplate.execute(status -> persistSubmission(user, challenge, code, outcome.get()));
     }
 
     @Transactional(readOnly = true)

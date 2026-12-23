@@ -112,9 +112,8 @@ public class ProgressService {
                 .build();
     }
 
-    /** Uso interno: evento e valor precisam vir do servidor, nunca da requisição. */
-    @Transactional
-    public int awardXp(User user, String topicId, String eventKey, int amount) {
+    /** Quem chama já bloqueou o aluno; evento e valor vêm do servidor, nunca da requisição. */
+    private int awardXp(User user, String topicId, String eventKey, int amount) {
         validateTopic(topicId);
         ensureTopicAvailable(user, topicId);
 
@@ -187,10 +186,11 @@ public class ProgressService {
                 .build();
     }
 
+    /** Registra um desafio de código aceito e devolve o XP do desafio concedido agora. */
     @Transactional
-    public ProgressResponse recordCodeSuccess(User user, String topicId, String challengeId) {
-        validateTopic(topicId);
-        ensureTopicAvailable(user, topicId);
+    public int recordCodeSuccess(User principal, String topicId, String challengeId, int xp) {
+        User user = lockUser(principal);
+        int awarded = awardXp(user, topicId, "code_" + challengeId, xp);
 
         if (!exerciseAttemptRepository.existsByUserAndExerciseIdAndCorrectTrue(user, challengeId)) {
             exerciseAttemptRepository.save(ExerciseAttempt.builder()
@@ -213,7 +213,7 @@ public class ProgressService {
         userRepository.save(user);
         User fresh = userRepository.findById(user.getId()).orElse(user);
         awardBadges(fresh);
-        return getProgress(fresh);
+        return awarded;
     }
 
     @Transactional

@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,6 +28,8 @@ import java.util.List;
  * e são sincronizados com o front-end via API de progresso.
  */
 @Entity
+// Grava só as colunas alteradas: o login atualiza a sequência sem sobrescrever o XP ganho enquanto confere a senha.
+@DynamicUpdate
 @Table(name = "users",
        uniqueConstraints = {
            @UniqueConstraint(columnNames = "email"),
