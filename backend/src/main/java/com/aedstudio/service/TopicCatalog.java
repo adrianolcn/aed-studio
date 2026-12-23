@@ -45,11 +45,15 @@ public class TopicCatalog {
             int xp
     ) {}
 
-    /** Quiz da página do tópico, corrigido aqui, com XP fixo e concedido uma única vez. */
+    /**
+     * Quiz da página do tópico, corrigido aqui, com XP fixo e concedido uma única vez.
+     * A explicação só é enviada depois do acerto; as alternativas da página não a antecipam.
+     */
     public record ReadingActivity(
             String eventKey,
             String topicId,
             String correctAnswer,
+            String explanation,
             Map<String, String> wrongFeedback,
             int xp
     ) {}
@@ -126,32 +130,55 @@ public class TopicCatalog {
 
     // Cada entrada corresponde a um quiz de frontend/aed-studio.html, com as alternativas na mesma ordem.
     private static final Map<String, ReadingActivity> READING_ACTIVITIES = List.of(
-            quiz("algoritmos", 1, "D"), quiz("algoritmos", 2, "A"), quiz("algoritmos", 3, "C"),
-            new ReadingActivity("quiz_tad-q1", "tad", "B", Map.of(
+            quiz("algoritmos", 1, "D",
+                    "Viola a finitude: como o teorema foi provado, o contraexemplo não existe e a busca nunca termina."),
+            quiz("algoritmos", 2, "A",
+                    "A tese iguala o que é efetivamente computável ao que uma Máquina de Turing calcula. Por isso, problemas bem definidos que ela não resolve, como o da Parada, também não têm algoritmo em nenhum computador."),
+            quiz("algoritmos", 3, "C",
+                    "A lógica pode ser a mesma e o custo mudar: Dijkstra com array simples é O(V²); com heap binário, O((V + E) log V)."),
+            new ReadingActivity("quiz_tad-q1", "tad", "B",
+                    "O TAD esconde os detalhes internos atrás de um contrato: quem usa depende das operações, não da implementação.",
+                    Map.of(
                     "A", "Não exatamente. Performance é uma preocupação da implementação, não do TAD. Lembre-se da caixa preta: o objetivo do TAD é organização e isolamento, não velocidade bruta.",
                     "C", "Incorreto. O TAD não elimina a necessidade de algoritmos de ordenação — ele é um conceito de encapsulamento. A ordenação de dados dentro da estrutura ainda é necessária quando aplicável.",
                     "D", "Não é isso. O TAD não gerencia memória automaticamente. O uso de memória depende da implementação concreta escolhida — um detalhe interno que o TAD deliberadamente esconde."
             ), 10),
-            quiz("notacao", 1, "C"),
-            quiz("analise", 1, "D"),
-            quiz("arrays", 1, "A"),
-            quiz("pilhas", 1, "C"),
-            quiz("ll", 1, "B"),
-            quiz("bst", 1, "D"),
-            quiz("avl", 1, "A"),
-            quiz("heap", 1, "C"),
-            quiz("hash", 1, "D"),
-            quiz("sortbase", 1, "B"),
-            quiz("sort", 1, "A"),
-            quiz("grafos", 1, "C"),
-            quiz("dijkstra", 1, "D"),
-            quiz("dc", 1, "B"),
-            quiz("pd", 1, "A"),
-            quiz("guloso", 1, "B")
+            quiz("notacao", 1, "C",
+                    "Na forma simplificada, saem a constante multiplicativa (3) e os termos de ordem menor (7n + 42). O(3n²) e O(n² + n) descrevem a mesma classe, mas não estão simplificadas."),
+            quiz("analise", 1, "D",
+                    "É o caso 2: log₄ 2 = 1/2, então n^(log₄ 2) = √n tem a mesma ordem de f(n), e o resultado ganha um fator log n."),
+            quiz("arrays", 1, "A",
+                    "Os elementos ficam contíguos, então todos os que vêm depois da posição andam uma casa. O número de deslocamentos cresce com n."),
+            quiz("pilhas", 1, "C",
+                    "Desfazer tira a ação do topo da primeira pilha e a põe na segunda; refazer faz o caminho inverso. Uma ação nova esvazia a pilha de refazer."),
+            quiz("ll", 1, "B",
+                    "Com referência ao último nó, a lista dupla acha o penúltimo por prev em O(1). Na simples, só se chega a ele a partir do início, para então atualizar next."),
+            quiz("bst", 1, "D",
+                    "Cada chave é maior que a anterior e vira filha direita dela. A árvore fica com 7 níveis e se comporta como uma lista."),
+            quiz("avl", 1, "A",
+                    "Depois do 30, o nó 10 tem fator de balanceamento −2, e o peso está no filho direito do filho direito. Uma rotação à esquerda em 10 põe o 20 na raiz."),
+            quiz("heap", 1, "C",
+                    "Consultar o máximo (ou o mínimo) é O(1). Como não há ordem total, procurar um valor qualquer pode exigir varrer o array inteiro: O(n)."),
+            quiz("hash", 1, "D",
+                    "É o Princípio da Casa dos Pombos: com n chaves em m posições e n > m, alguma posição recebe pelo menos duas chaves, seja qual for a função de hash."),
+            quiz("sortbase", 1, "B",
+                    "Em trechos curtos, o Insertion Sort evita chamadas e cópias, usa bem o cache e aproveita partes já ordenadas. No Java, o Timsort completa assim trechos de até 32 elementos."),
+            quiz("sort", 1, "A",
+                    "A partição percorre o array em sequência e não copia os dados para um array auxiliar, como o Merge Sort costuma fazer. No caso médio, os dois são O(n log n)."),
+            quiz("grafos", 1, "C",
+                    "BFS visita por níveis, então o primeiro caminho até um vértice tem o menor número de arestas. DFS pode chegar antes por um caminho mais longo."),
+            quiz("dijkstra", 1, "D",
+                    "Dijkstra trata como definitiva a distância do vértice que sai da fila. Isso só vale se seguir adiante nunca diminuir o custo, e uma aresta negativa pode diminuir."),
+            quiz("dc", 1, "B",
+                    "Nenhum subproblema se repete entre as metades, então não há resultado a reaproveitar. A falta de memoização é consequência disso, não a causa."),
+            quiz("pd", 1, "A",
+                    "W = 2³⁰ ocupa só 31 bits na entrada, mas gera cerca de 10⁹ colunas na tabela. O custo é polinomial no valor de W e exponencial no tamanho da entrada."),
+            quiz("guloso", 1, "B",
+                    "Para 6, o guloso devolve 4 + 1 + 1, e o ótimo é 3 + 3. Em {1, 5, 10, 25}, a escolha gulosa é ótima para qualquer troco. Isso precisa ser provado para cada sistema: a razão entre as moedas não basta.")
     ).stream().collect(Collectors.toUnmodifiableMap(ReadingActivity::eventKey, Function.identity()));
 
-    private static ReadingActivity quiz(String topicId, int number, String correctAnswer) {
-        return new ReadingActivity("quiz_" + topicId + "_q" + number, topicId, correctAnswer, Map.of(), READING_QUIZ_XP);
+    private static ReadingActivity quiz(String topicId, int number, String correctAnswer, String explanation) {
+        return new ReadingActivity("quiz_" + topicId + "_q" + number, topicId, correctAnswer, explanation, Map.of(), READING_QUIZ_XP);
     }
 
     private static TopicDefinition topic(String id, String title, String description, String trackId,

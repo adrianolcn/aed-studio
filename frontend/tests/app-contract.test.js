@@ -30,7 +30,7 @@ test('todo quiz de leitura da tela é corrigido pelo catálogo do servidor', () 
   const catalog = fs.readFileSync(
     path.join(root, '..', 'backend', 'src', 'main', 'java', 'com', 'aedstudio', 'service', 'TopicCatalog.java'), 'utf8');
   const server = [
-    ...[...catalog.matchAll(/quiz\("([\w-]+)", (\d+), "[A-D]"\)/g)].map(m => `quiz_${m[1]}_q${m[2]}`),
+    ...[...catalog.matchAll(/quiz\("([\w-]+)", (\d+), "[A-D]",/g)].map(m => `quiz_${m[1]}_q${m[2]}`),
     ...[...catalog.matchAll(/new ReadingActivity\("([\w-]+)", "/g)].map(m => m[1]),
   ];
 
@@ -48,6 +48,33 @@ test('todo quiz de leitura da tela é corrigido pelo catálogo do servidor', () 
   assert.deepEqual(screen.sort(), server.sort());
 });
 
+test('a alternativa certa dos quizzes não se destaca pelo tamanho nem traz a explicação', () => {
+  const catalog = fs.readFileSync(
+    path.join(root, '..', 'backend', 'src', 'main', 'java', 'com', 'aedstudio', 'service', 'TopicCatalog.java'), 'utf8');
+  const answers = Object.fromEntries([
+    ...[...catalog.matchAll(/quiz\("([\w-]+)", (\d+), "([A-D])",/g)].map(m => [`${m[1]} ${m[2]}`, m[3]]),
+    ['tad 1', /"quiz_tad-q1", "tad", "([A-D])"/.exec(catalog)[1]],
+  ]);
+  let total = 0;
+  let longest = 0;
+  appHtml.split(/<div class="page(?: active)?" id="page-/).slice(1).forEach(page => {
+    const topicId = page.slice(0, page.indexOf('"'));
+    page.split('class="qc"').slice(1).forEach((quiz, index) => {
+      const id = `${topicId} ${index + 1}`;
+      const options = [...quiz.matchAll(/class="qo" onclick="[^"]*">([A-D])\) (.*)<\/div>/g)]
+        .map(m => ({ letter: m[1], text: m[2].replace(/<[^>]+>/g, '') }));
+      const right = options.find(o => o.letter === answers[id]).text;
+      const others = Math.max(...options.filter(o => o.letter !== answers[id]).map(o => o.text.length));
+      options.forEach(o => assert.doesNotMatch(o.text, / — /, `${id}: explicação na alternativa ${o.letter}`));
+      assert.ok(right.length <= others * 1.25, `${id}: a certa é bem maior que as outras`);
+      total += 1;
+      if (right.length > others) longest += 1;
+    });
+  });
+  assert.equal(total, 20);
+  assert.ok(longest <= total * 0.4, `a certa é a mais longa em ${longest} de ${total}`);
+});
+
 test('quiz mostra o resultado do servidor e libera nova tentativa se a correção falhar', async () => {
   const source = name => new RegExp(`^async function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
   const option = () => {
@@ -57,11 +84,13 @@ test('quiz mostra o resultado do servidor e libera nova tentativa se a correçã
   const options = [option(), option(), option()];
   options.forEach(o => { o.parentElement = { querySelectorAll: () => options }; });
   const sent = [];
+  const feedback = [];
   let response = null;
   const context = vm.createContext({
     AedApi: { awardXp: async (...args) => { sent.push(args); return response; } },
     getActivePageId: () => 'arrays', getQuizEventKey: () => 'quiz_arrays_q1',
     showSyncToast() {}, showXPToast() {}, applyProgress() {},
+    showQuizFeedback: (el, result) => feedback.push(result.correct),
   });
   vm.runInContext(['submitReadingAnswer', 'quiz'].map(source).join('\n'), context);
 
@@ -72,12 +101,14 @@ test('quiz mostra o resultado do servidor e libera nova tentativa se a correçã
   response = { correct: false, awarded: 0 };
   await context.quiz(options[2]);
   assert.ok(options[2].classes.has('wrong'));
-  assert.equal(options[0].style.pointerEvents, 'none');
+  assert.equal(options[0].style.pointerEvents, '');
 
   response = { correct: true, awarded: 5 };
   await context.quiz(options[0]);
   assert.ok(options[0].classes.has('correct'));
   assert.ok(!options[2].classes.has('wrong'));
+  assert.equal(options[2].style.pointerEvents, 'none');
+  assert.deepEqual(feedback, [false, true]);
 });
 
 test('dashboard educacional e exercícios são renderizados a partir da API', () => {
