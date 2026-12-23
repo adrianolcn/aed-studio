@@ -214,6 +214,24 @@ test('simuladores, recomendações, analytics e exercícios dinâmicos estão in
   assert.match(appHtml, /validar missão/);
 });
 
+test('retorno da resposta mostra XP, aviso e tarefa pendente', () => {
+  const source = name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
+  const context = vm.createContext({});
+  vm.runInContext(source('showAnswerFeedback'), context);
+  const show = result => {
+    const fb = { style: {} };
+    context.showAnswerFeedback(fb, { feedback: 'Texto.', awarded: 0, ...result });
+    return [fb.textContent, fb.style.color];
+  };
+
+  assert.deepEqual(show({ correct: true, awarded: 10 }), ['Correto. Texto. +10 XP.', 'var(--green)']);
+  assert.deepEqual(show({ correct: true, awarded: 5, xpNotice: 'Metade.' }), ['Correto. Texto. +5 XP. Metade.', 'var(--green)']);
+  assert.deepEqual(show({ correct: true, xpNotice: 'Limite.' }), ['Correto. Texto. Limite.', 'var(--green)']);
+  assert.deepEqual(show({ correct: false }), ['Revise e tente novamente. Texto.', 'var(--coral)']);
+  assert.deepEqual(show({ correct: false, pending: true }), ['Texto.', 'var(--amber)']);
+  assert.equal(appHtml.match(/showAnswerFeedback\(fb, result\);/g).length, 3);
+});
+
 test('judge indisponível avisa o aluno e não oferece execução', () => {
   const source = name => new RegExp(`^function ${name}\\([\\s\\S]*?^}`, 'm').exec(appHtml)[0];
   let lastError = null;

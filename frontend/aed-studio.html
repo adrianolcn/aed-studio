@@ -1495,6 +1495,7 @@ canvas { display: block; width: 100%; }
     <div class="def">
       <div class="lbl">como funciona</div>
       Escolha o tema que deseja praticar. O servidor entrega os exercícios, registra tentativas, corrige respostas e atualiza XP, progresso e recomendações. Para gerar exercícios dinâmicos, corrigir código ou salvar histórico, mantenha o backend rodando.
+      <br>Acertar de primeira vale o XP cheio; depois de um erro, vale metade. As tentativas são ilimitadas. Exercícios dinâmicos têm um limite diário de XP, mas você pode continuar praticando depois dele.
     </div>
     <div class="practice-topic-card">
       <div class="expedition-kicker">// tema de estudo</div>
@@ -4111,6 +4112,7 @@ async function submitReadingAnswer(eventKey, answer) {
 
   if (result.progress) applyProgress(result.progress);
   if (result.awarded > 0) showXPToast('+' + result.awarded + ' XP');
+  if (result.xpNotice) showSyncToast(result.xpNotice);
   return result;
 }
 
@@ -4414,8 +4416,7 @@ async function renderExercisePanel(pageId) {
         panel.querySelectorAll('.exercise-option').forEach(b=>b.disabled=false);
         return;
       }
-      fb.textContent=(result.correct?'Correto. ':'Revise e tente novamente. ') + result.feedback + (result.awarded ? ' +' + result.awarded + ' XP' : '');
-      fb.style.color=result.correct?'var(--green)':'var(--coral)';
+      showAnswerFeedback(fb, result);
       if(result.progress) applyProgress(result.progress);
       if(!result.correct) panel.querySelectorAll('.exercise-option').forEach(b=>b.disabled=false);
     });
@@ -4649,8 +4650,7 @@ async function renderPracticeRequiredTool(topicId) {
         host.querySelectorAll('.exercise-option').forEach(b => b.disabled = false);
         return;
       }
-      fb.textContent = (result.correct ? 'Correto. ' : 'Revise e tente novamente. ') + result.feedback + (result.awarded ? ' +' + result.awarded + ' XP' : '');
-      fb.style.color = result.correct ? 'var(--green)' : 'var(--coral)';
+      showAnswerFeedback(fb, result);
       if (result.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
       if (!result.correct) host.querySelectorAll('.exercise-option').forEach(b => b.disabled = false);
     });
@@ -5298,13 +5298,14 @@ async function syncSimulationMilestone(config, state, action) {
   if (!state.firstSynced && action !== 'reset') {
     state.firstSynced = true;
     const result = await AedApi.recordSimulationEvent(config.topicId, config.type, action, 'FIRST_RUN', snapshot);
-    if (result?.progress) applyProgress(result.progress);
+    if (!result) state.firstSynced = false;
+    if (result?.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     if (result?.awarded) showXPToast('+' + result.awarded + ' XP');
   }
   if (!state.challengeSynced && state.ops >= 3) {
     state.challengeSynced = true;
     const result = await AedApi.recordSimulationEvent(config.topicId, config.type, 'challenge', 'CHALLENGE_COMPLETED', snapshot);
-    if (result?.progress) applyProgress(result.progress);
+    if (result?.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     if (result?.awarded) showXPToast('+' + result.awarded + ' XP');
   }
 }
@@ -5372,6 +5373,14 @@ async function renderDynamicExercisePanel(pageId) {
   });
 }
 
+function showAnswerFeedback(fb, result) {
+  const verdict = result.pending ? '' : result.correct ? 'Correto. ' : 'Revise e tente novamente. ';
+  fb.textContent = verdict + result.feedback
+    + (result.awarded ? ' +' + result.awarded + ' XP.' : '')
+    + (result.xpNotice ? ' ' + result.xpNotice : '');
+  fb.style.color = result.pending ? 'var(--amber)' : result.correct ? 'var(--green)' : 'var(--coral)';
+}
+
 function renderGeneratedExercise(host, exercise) {
   if (!host) return;
   if (!exercise) {
@@ -5384,6 +5393,10 @@ function renderGeneratedExercise(host, exercise) {
       ${(exercise.options || []).map((option, idx) => `<button class="exercise-option" data-answer="${String.fromCharCode(65+idx)}">${String.fromCharCode(65+idx)}) ${option}</button>`).join('')}
     </div>
     <div class="exercise-feedback"></div>`;
+  // A tarefa exige uso posterior do simulador, então a próxima operação precisa ser registrada de novo.
+  if (exercise.type === 'SIMULATOR_TASK') {
+    (SIMULATOR_CONFIGS[exercise.topicId] || []).forEach(config => { getSimulatorState(config).firstSynced = false; });
+  }
   host.dataset.startedAt = Date.now();
   host.querySelectorAll('.exercise-option').forEach(btn => btn.addEventListener('click', async () => {
     host.querySelectorAll('.exercise-option').forEach(b => b.disabled = true);
@@ -5396,8 +5409,7 @@ function renderGeneratedExercise(host, exercise) {
       host.querySelectorAll('.exercise-option').forEach(b => b.disabled = false);
       return;
     }
-    fb.textContent = (result.correct ? 'Correto. ' : 'Revise. ') + result.feedback + (result.awarded ? ' +' + result.awarded + ' XP' : '');
-    fb.style.color = result.correct ? 'var(--green)' : 'var(--coral)';
+    showAnswerFeedback(fb, result);
     if (result.progress) applyProgress(result.progress, { rerenderLearningPanels: false });
     if (!result.correct) host.querySelectorAll('.exercise-option').forEach(b => b.disabled = false);
   }));

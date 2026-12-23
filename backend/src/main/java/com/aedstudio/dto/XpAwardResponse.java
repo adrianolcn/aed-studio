@@ -13,6 +13,7 @@ public class XpAwardResponse {
     private Boolean correct;
     private String feedback;
     private Integer awarded;
+    private String xpNotice;
     private String eventKey;
     private Boolean alreadyEarned;
     private ProgressResponse progress;
