@@ -26,6 +26,8 @@ module.exports = defineConfig({
       url: 'http://127.0.0.1:8080/api/health',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
+      // Sem isto, uma falha ao subir o servidor nao deixa pista no log do CI.
+      stdout: process.env.CI ? 'pipe' : 'ignore',
       env: {
         ...process.env,
         SPRING_PROFILES_ACTIVE: 'e2e',
